@@ -9,6 +9,8 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import AuthShell from "./AuthShell"
+import { useT } from "@/i18n/I18nProvider"
+import { fmt } from "@/i18n/define"
 import { OtpField, PasswordChecklist, PasswordField, getPasswordError } from "./PasswordField"
 
 const RESEND_COOLDOWN_SECONDS = 60
@@ -27,14 +29,9 @@ type ResetPasswordFormProps =
       email: string
     }
 
-const ROLE_LABEL: Partial<Record<UserRole, string>> = {
-  DOCTOR: "doctor",
-  ADMIN: "admin",
-  SUPER_ADMIN: "super admin",
-}
-
 const ResetPasswordForm = (props: ResetPasswordFormProps) => {
   const isFirstLogin = props.mode === "first-login"
+  const t = useT().auth
   const [otp, setOtp] = useState("")
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
@@ -53,12 +50,12 @@ const ResetPasswordForm = (props: ResetPasswordFormProps) => {
 
   const validate = () => {
     const next: Record<string, string> = {}
-    if (isFirstLogin && !currentPassword) next.currentPassword = "Enter the temporary password you signed in with"
-    if (!isFirstLogin && otp.length !== 6) next.otp = "Enter the 6-digit code from your email"
-    const passwordError = getPasswordError(newPassword)
-    if (passwordError) next.newPassword = `Password needs: ${passwordError.toLowerCase()}`
-    else if (isFirstLogin && newPassword === currentPassword) next.newPassword = "Choose a password different from the temporary one"
-    if (confirmPassword !== newPassword) next.confirmPassword = "Passwords don't match"
+    if (isFirstLogin && !currentPassword) next.currentPassword = t.errors.tempPassword
+    if (!isFirstLogin && otp.length !== 6) next.otp = t.errors.code
+    const passwordError = getPasswordError(newPassword, t.rules)
+    if (passwordError) next.newPassword = passwordError
+    else if (isFirstLogin && newPassword === currentPassword) next.newPassword = t.errors.samePassword
+    if (confirmPassword !== newPassword) next.confirmPassword = t.errors.mismatch
     setErrors(next)
     return Object.keys(next).length === 0
   }
@@ -76,7 +73,7 @@ const ResetPasswordForm = (props: ResetPasswordFormProps) => {
           setServerError(result.message)
           return
         }
-        toast.success("Password set. Welcome aboard!")
+        toast.success(t.reset.doneFirst)
         // Full navigation so the proxy sees the refreshed session (needPasswordChange is now false).
         window.location.replace(props.dashboardHref)
         return
@@ -87,7 +84,7 @@ const ResetPasswordForm = (props: ResetPasswordFormProps) => {
         setServerError(result.message)
         return
       }
-      toast.success("Password reset. Log in with your new password.")
+      toast.success(t.reset.done)
       window.location.replace(`/login?${new URLSearchParams({ email: props.email }).toString()}`)
     } finally {
       setIsPending(false)
@@ -105,7 +102,7 @@ const ResetPasswordForm = (props: ResetPasswordFormProps) => {
     }
     setOtp("")
     setCooldown(RESEND_COOLDOWN_SECONDS)
-    toast.success("A new code is on its way")
+    toast.success(t.reset.newCode)
   }
 
   const form = (
@@ -114,33 +111,33 @@ const ResetPasswordForm = (props: ResetPasswordFormProps) => {
         <div className="space-y-2">
           <OtpField value={otp} onChange={setOtp} error={errors.otp} />
           <p className="text-center text-xs text-muted-foreground">
-            The code expires 10 minutes after it&apos;s sent.{" "}
+            {t.reset.expiresNote}{" "}
             <button
               type="button"
               onClick={handleResend}
               disabled={cooldown > 0 || isResending}
               className="font-medium text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
             >
-              {isResending ? "Sending..." : cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
+              {isResending ? t.reset.sending : cooldown > 0 ? fmt(t.reset.resendIn, { n: cooldown }) : t.reset.resend}
             </button>
           </p>
         </div>
       ) : (
         <PasswordField
           id="current-password"
-          label="Temporary password"
+          label={t.fields.tempPassword}
           value={currentPassword}
           onChange={setCurrentPassword}
           error={errors.currentPassword}
           autoComplete="current-password"
-          placeholder="The password you just signed in with"
+          placeholder={t.fields.tempPasswordHint}
         />
       )}
 
       <div className="space-y-2">
         <PasswordField
           id="new-password"
-          label="New password"
+          label={t.fields.newPassword}
           value={newPassword}
           onChange={setNewPassword}
           error={errors.newPassword}
@@ -151,7 +148,7 @@ const ResetPasswordForm = (props: ResetPasswordFormProps) => {
 
       <PasswordField
         id="confirm-password"
-        label="Confirm new password"
+        label={t.fields.confirmNewPassword}
         value={confirmPassword}
         onChange={setConfirmPassword}
         error={errors.confirmPassword}
@@ -166,27 +163,21 @@ const ResetPasswordForm = (props: ResetPasswordFormProps) => {
 
       <Button type="submit" className="w-full" size="lg" disabled={isPending}>
         {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-        {isPending ? "Saving..." : isFirstLogin ? "Set password & continue" : "Reset password"}
+        {isPending ? t.reset.pending : isFirstLogin ? t.reset.submitFirst : t.reset.submit}
       </Button>
     </form>
   )
 
   if (props.mode === "first-login") {
-    const roleLabel = ROLE_LABEL[props.role]
     return (
       <AuthShell
         icon={ShieldCheck}
-        title={`Welcome, ${props.name.split(" ")[0]}`}
-        description={
-          <>
-            Your {roleLabel ? `${roleLabel} ` : ""}account was created with a temporary password. Set your own
-            password to continue to your dashboard.
-          </>
-        }
+        title={fmt(t.reset.welcome, { name: props.name.split(" ")[0] })}
+        description={t.reset.firstLogin}
         steps={[
-          { label: "Verify email", state: "done" },
-          { label: "Set password", state: "current" },
-          { label: "Dashboard", state: "todo" },
+          { label: t.reset.stepVerify, state: "done" },
+          { label: t.reset.stepPassword, state: "current" },
+          { label: t.reset.stepDashboard, state: "todo" },
         ]}
       >
         {form}
@@ -197,17 +188,17 @@ const ResetPasswordForm = (props: ResetPasswordFormProps) => {
   return (
     <AuthShell
       icon={KeyRound}
-      title="Reset your password"
+      title={t.reset.title}
       description={
         <>
-          We sent a 6-digit code to <span className="font-medium text-foreground">{props.email}</span>.
+          {t.reset.sentTo} <span className="font-medium text-foreground">{props.email}</span>.
         </>
       }
       footer={
         <span>
-          Wrong email?{" "}
+          {t.reset.wrongEmail}{" "}
           <Link href="/forgot-password" className="font-medium text-primary underline-offset-4 hover:underline">
-            Start over
+            {t.reset.startOver}
           </Link>
         </span>
       }

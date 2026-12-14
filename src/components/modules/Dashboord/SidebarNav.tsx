@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import BrandLogo from "@/components/modules/Home/BrandLogo"
 import { getIconComponent } from "@/lib/iconMapper"
 import { cn } from "@/lib/utils"
+import { useT } from "@/i18n/I18nProvider"
 import { type NavSection } from "@/types/dashboard.types"
 import { type UserInfo } from "@/types/user.types"
 import Link from "next/link"
@@ -27,6 +28,8 @@ const ROLE_LABEL: Record<string, string> = {
 
 /** Shared by the desktop sidebar and the mobile drawer. */
 const SidebarNav = ({ userInfo, navItems, dashboardHome, onNavigate }: SidebarNavProps) => {
+  const titles = useT().shell.navTitles as Record<string, string>
+  const label = (title: string) => titles[title.trim()] ?? title.trim()
   const pathname = usePathname()
 
   // The dashboard home and "/" match exactly; other items also match their sub-pages.
@@ -44,7 +47,7 @@ const SidebarNav = ({ userInfo, navItems, dashboardHome, onNavigate }: SidebarNa
           <div key={section.title ?? sectionIndex} className="mt-4 first:mt-2">
             {section.title && (
               <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/50">
-                {section.title.trim()}
+                {label(section.title)}
               </p>
             )}
             <ul className="space-y-0.5">
@@ -66,7 +69,7 @@ const SidebarNav = ({ userInfo, navItems, dashboardHome, onNavigate }: SidebarNa
                     >
                       {active && <span className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-sidebar-primary" aria-hidden="true" />}
                       <Icon className={cn("h-4 w-4 shrink-0", active ? "text-sidebar-primary" : "opacity-80 group-hover:opacity-100")} />
-                      <span className="truncate">{item.title}</span>
+                      <span className="truncate">{label(item.title)}</span>
                     </Link>
                   </li>
                 )

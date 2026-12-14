@@ -1,26 +1,31 @@
+"use client"
+
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { BRAND } from "@/lib/brand"
 import { cn } from "@/lib/utils"
+import { useT } from "@/i18n/I18nProvider"
 import { BadgeCheck, CalendarCheck2, FileText, Ticket, type LucideIcon } from "lucide-react"
 
-const HIGHLIGHTS = [
-  { icon: CalendarCheck2, text: "Book a verified doctor in under a minute" },
-  { icon: Ticket, text: "Get a visit token for your exact time — no waiting room" },
-  { icon: FileText, text: "Prescriptions and invoices land in your inbox" },
-  { icon: BadgeCheck, text: "Your health records, private and in one place" },
-]
-
 /** Branded side panel shown next to the form on large screens. */
-const BrandPanel = () => (
-  <div className="relative hidden overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-teal-700 to-slate-900 p-10 text-white lg:flex lg:flex-col lg:justify-between">
-    <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-teal-300/20 blur-3xl" aria-hidden="true" />
-    <div className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-cyan-300/10 blur-3xl" aria-hidden="true" />
-    <p className="relative text-sm font-semibold uppercase tracking-widest text-teal-200">{BRAND.name}</p>
+const BrandPanel = () => {
+  const t = useT()
+  const p = t.auth.panel
+  const highlights = [
+    { icon: CalendarCheck2, text: p.h1 },
+    { icon: Ticket, text: p.h2 },
+    { icon: FileText, text: p.h3 },
+    { icon: BadgeCheck, text: p.h4 },
+  ]
+  return (
+  <div className="relative hidden overflow-hidden rounded-3xl bg-panel p-10 text-panel-foreground lg:flex lg:flex-col lg:justify-between">
+    <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-400/20 blur-3xl" aria-hidden="true" />
+    <div className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-brand-300/10 blur-3xl" aria-hidden="true" />
+    <p className="relative text-sm font-semibold uppercase tracking-widest text-panel-muted">{BRAND.name}</p>
     <div className="relative space-y-6">
-      <p className="text-3xl font-bold leading-tight tracking-tight">{BRAND.tagline}.</p>
+      <p className="text-3xl font-bold leading-tight tracking-tight">{t.common.tagline}.</p>
       <ul className="space-y-4">
-        {HIGHLIGHTS.map(({ icon: Icon, text }) => (
-          <li key={text} className="flex items-start gap-3 text-sm text-teal-50/90">
+        {highlights.map(({ icon: Icon, text }) => (
+          <li key={text} className="flex items-start gap-3 text-sm text-panel-muted">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10">
               <Icon className="h-4 w-4" />
             </span>
@@ -29,9 +34,10 @@ const BrandPanel = () => (
         ))}
       </ul>
     </div>
-    <p className="relative text-xs text-teal-100/60">Not for emergencies — call 999.</p>
+    <p className="relative text-xs text-panel-muted">{p.emergency}</p>
   </div>
-)
+  )
+}
 
 interface AuthShellProps {
   icon: LucideIcon
@@ -44,7 +50,9 @@ interface AuthShellProps {
 }
 
 /** Shared card layout for auth pages (forgot / reset password, verify email). */
-const AuthShell = ({ icon: Icon, title, description, children, footer, steps }: AuthShellProps) => (
+const AuthShell = ({ icon: Icon, title, description, children, footer, steps }: AuthShellProps) => {
+  const t = useT()
+  return (
   <div className="relative mx-auto grid min-h-[calc(100vh-4rem)] w-full max-w-6xl items-stretch gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:py-12">
     <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 bg-gradient-to-b from-primary/10 to-transparent" aria-hidden="true" />
 
@@ -58,13 +66,13 @@ const AuthShell = ({ icon: Icon, title, description, children, footer, steps }: 
         </span>
 
         {steps && (
-          <ol className="flex items-center justify-center gap-2" aria-label="Progress">
+          <ol className="flex items-center justify-center gap-2" aria-label={t.auth.panel.progress}>
             {steps.map((step, index) => (
               <li key={step.label} className="flex items-center gap-2">
                 <span
                   className={cn(
                     "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                    step.state === "done" && "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+                    step.state === "done" && "bg-success-soft text-success",
                     step.state === "current" && "bg-primary text-primary-foreground",
                     step.state === "todo" && "bg-muted text-muted-foreground",
                   )}
@@ -93,6 +101,7 @@ const AuthShell = ({ icon: Icon, title, description, children, footer, steps }: 
     </Card>
     </div>
   </div>
-)
+  )
+}
 
 export default AuthShell

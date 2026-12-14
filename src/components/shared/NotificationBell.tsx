@@ -2,6 +2,9 @@
 
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import PushToggle from "@/components/shared/PushToggle"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 import { Skeleton } from "@/components/ui/skeleton"
 import { clinicDateKey } from "@/lib/clinicTime"
 import { cn } from "@/lib/utils"
@@ -31,6 +34,8 @@ import {
   Star,
   Stethoscope,
   X,
+  HeartHandshake,
+  Pill,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -51,6 +56,8 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   PRESCRIPTION: FileText,
   REVIEW: Star,
   DIAGNOSTIC: FlaskConical,
+  HEALTH_PLAN: HeartHandshake,
+  MEDICINE: Pill,
   SYSTEM: Bell,
 }
 
@@ -92,6 +99,7 @@ const NotificationItem = ({
   onOpen: (n: INotification) => void
   onDelete: (n: INotification) => void
 }) => {
+  const b = useT().shell.bell
   const Icon = TYPE_ICON[notification.type] ?? Bell
   return (
     <li className="group relative">
@@ -113,12 +121,12 @@ const NotificationItem = ({
           <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-muted-foreground">{notification.message}</span>
           <span className="mt-1 block text-[11px] text-muted-foreground/80">{timeAgo(notification.createdAt)}</span>
         </span>
-        {!notification.isRead && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-500" aria-label="Unread" />}
+        {!notification.isRead && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-500" aria-label={b.unreadDot} />}
       </button>
       <button
         type="button"
         onClick={() => onDelete(notification)}
-        aria-label={`Delete notification: ${notification.title}`}
+        aria-label={fmt(b.deleteLabel, { title: notification.title })}
         className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
       >
         <X className="h-3.5 w-3.5" />
@@ -132,6 +140,8 @@ const NotificationBell = ({ className }: { className?: string }) => {
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = useState<Filter>("all")
   const router = useRouter()
+  const t = useT()
+  const b = t.shell.bell
   const queryClient = useQueryClient()
   const updateLists = useListCache()
 
@@ -171,14 +181,14 @@ const NotificationBell = ({ className }: { className?: string }) => {
         for (const n of page.items) {
           toast(n.title, {
             description: n.message,
-            action: n.link ? { label: "View", onClick: () => router.push(n.link!) } : undefined,
+            action: n.link ? { label: b.view, onClick: () => router.push(n.link!) } : undefined,
           })
         }
       } catch {
         // the badge already shows the new count; a missed toast is harmless
       }
     })()
-  }, [unreadCount, open, queryClient, router])
+  }, [unreadCount, open, queryClient, router, b.view])
 
   const setUnread = (value: number) => queryClient.setQueryData(UNREAD_KEY, Math.max(0, value))
 
@@ -202,7 +212,7 @@ const NotificationBell = ({ className }: { className?: string }) => {
     void deleteNotification(n.id)
       .then((r) => r.success && r.data && setUnread(r.data.unreadCount))
       .catch(() => {
-        toast.error("Couldn't delete that notification.")
+        toast.error(b.deleteFailed)
         void queryClient.invalidateQueries({ queryKey: ["notifications"] })
       })
   }
@@ -211,7 +221,7 @@ const NotificationBell = ({ className }: { className?: string }) => {
     updateLists((items) => items.map((item) => ({ ...item, isRead: true })))
     setUnread(0)
     void markAllNotificationsRead().catch(() => {
-      toast.error("Couldn't mark notifications as read.")
+      toast.error(b.markFailed)
       void queryClient.invalidateQueries({ queryKey: ["notifications"] })
     })
   }
@@ -220,8 +230,8 @@ const NotificationBell = ({ className }: { className?: string }) => {
   const visible = filter === "unread" ? items.filter((n) => !n.isRead) : items
   const todayKey = clinicDateKey(new Date())
   const groups = [
-    { label: "Today", items: visible.filter((n) => clinicDateKey(n.createdAt) === todayKey) },
-    { label: "Earlier", items: visible.filter((n) => clinicDateKey(n.createdAt) !== todayKey) },
+    { label: b.today, items: visible.filter((n) => clinicDateKey(n.createdAt) === todayKey) },
+    { label: b.earlier, items: visible.filter((n) => clinicDateKey(n.createdAt) !== todayKey) },
   ].filter((g) => g.items.length)
 
   return (
@@ -231,7 +241,7 @@ const NotificationBell = ({ className }: { className?: string }) => {
           variant="ghost"
           size="icon"
           className={cn("relative rounded-full", className)}
-          aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
+          aria-label={unreadCount ? fmt(b.bellLabelUnread, { n: unreadCount }) : b.title}
         >
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
@@ -245,15 +255,15 @@ const NotificationBell = ({ className }: { className?: string }) => {
       <PopoverContent align="end" sideOffset={8} collisionPadding={8} className="w-[min(24rem,calc(100vw-1rem))] overflow-hidden rounded-2xl p-0">
         <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
           <div>
-            <p className="font-semibold">Notifications</p>
-            <p className="text-xs text-muted-foreground">{unreadCount ? `${unreadCount} unread` : "You're all caught up"}</p>
+            <p className="font-semibold">{b.title}</p>
+            <p className="text-xs text-muted-foreground">{unreadCount ? fmt(b.unreadCount, { n: unreadCount }) : b.caughtUp}</p>
           </div>
           <Button variant="ghost" size="sm" className="h-8 text-teal-700 dark:text-teal-300" onClick={handleMarkAll} disabled={!unreadCount}>
-            <CheckCheck className="h-4 w-4" /> Mark all read
+            <CheckCheck className="h-4 w-4" /> {b.markAllRead}
           </Button>
         </div>
 
-        <div className="flex gap-1 border-b px-3 py-2" role="tablist" aria-label="Filter notifications">
+        <div className="flex gap-1 border-b px-3 py-2" role="tablist" aria-label={b.filter}>
           {(["all", "unread"] as Filter[]).map((f) => (
             <button
               key={f}
@@ -266,7 +276,7 @@ const NotificationBell = ({ className }: { className?: string }) => {
                 filter === f ? "bg-teal-600 text-white" : "text-muted-foreground hover:bg-muted",
               )}
             >
-              {f}
+              {f === "all" ? b.all : b.unread}
             </button>
           ))}
         </div>
@@ -286,16 +296,16 @@ const NotificationBell = ({ className }: { className?: string }) => {
             </div>
           ) : list.isError && items.length === 0 ? (
             <div className="space-y-3 p-6 text-center text-sm text-muted-foreground">
-              <p>Couldn&apos;t load notifications.</p>
-              <Button size="sm" variant="outline" onClick={() => void list.refetch()}>Try again</Button>
+              <p>{b.loadFailed}</p>
+              <Button size="sm" variant="outline" onClick={() => void list.refetch()}>{t.common.actions.retry}</Button>
             </div>
           ) : groups.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
                 <BellOff className="h-5 w-5" />
               </span>
-              <p className="text-sm font-medium">{filter === "unread" ? "No unread notifications" : "No notifications yet"}</p>
-              <p className="text-xs text-muted-foreground">Bookings, payments, reminders and updates will show up here.</p>
+              <p className="text-sm font-medium">{filter === "unread" ? b.noUnread : b.none}</p>
+              <p className="text-xs text-muted-foreground">{b.emptyHint}</p>
             </div>
           ) : (
             <>
@@ -315,13 +325,14 @@ const NotificationBell = ({ className }: { className?: string }) => {
                 <div className="border-t p-2">
                   <Button variant="ghost" size="sm" className="w-full" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
                     {list.isFetchingNextPage ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                    Load older
+                    {b.loadOlder}
                   </Button>
                 </div>
               )}
             </>
           )}
         </div>
+        <PushToggle />
       </PopoverContent>
     </Popover>
   )

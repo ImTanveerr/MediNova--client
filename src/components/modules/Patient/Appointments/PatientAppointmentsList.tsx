@@ -20,6 +20,8 @@ import { useRouter } from "next/navigation"
 import { useNow } from "@/hooks/useNow"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 interface PatientAppointmentsListProps {
   appointments: IAppointment[]
@@ -49,6 +51,7 @@ const AppointmentCard = ({
   const fee = appointment.payment?.amount ?? appointment.doctor?.appointmentFee
   const now = useNow()
   const doctorId = appointment.doctorId || appointment.doctor?.id
+  const a = useT().patient.appointments
   // Live position only for today's visits that haven't finished (now is 0 until hydrated).
   const showLiveQueue =
     Boolean(now && doctorId && appointment.tokenNumber && appointment.sessionStart) &&
@@ -60,8 +63,8 @@ const AppointmentCard = ({
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <CardTitle className="truncate">{appointment.doctor?.name || "Doctor appointment"}</CardTitle>
-            <CardDescription>{appointment.doctor?.designation || "Consultation"}</CardDescription>
+            <CardTitle className="truncate">{appointment.doctor?.name || a.doctorAppointment}</CardTitle>
+            <CardDescription>{appointment.doctor?.designation || a.consultation}</CardDescription>
             <div className="flex flex-wrap gap-1.5 pt-1">
               <AppointmentStatusBadge status={appointment.status} />
               <PaymentStatusBadge status={appointment.paymentStatus} />
@@ -70,7 +73,7 @@ const AppointmentCard = ({
 
           {appointment.tokenNumber ? (
             <div className="shrink-0 rounded-xl border-2 border-dashed border-primary/40 px-3 py-2 text-center">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Serial</p>
+              <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{a.serial}</p>
               <p className="text-2xl font-bold leading-none text-primary tabular-nums">#{appointment.tokenNumber}</p>
             </div>
           ) : null}
@@ -80,51 +83,51 @@ const AppointmentCard = ({
       <CardContent className="grid gap-3 sm:grid-cols-2">
         {showLiveQueue && (
           <div className="sm:col-span-2">
-            <MyQueuePosition doctorId={doctorId!} serial={appointment.tokenNumber!} sessionStart={appointment.sessionStart!} />
+            <MyQueuePosition doctorId={doctorId!} serial={appointment.tokenNumber!} sessionStart={appointment.sessionStart!} expectedTime={appointment.expectedTime} />
           </div>
         )}
         <div className="rounded-xl border bg-muted/30 p-3 text-sm">
           <p className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <CalendarClock className="size-3.5" /> Expected at
+            <CalendarClock className="size-3.5" /> {a.expectedAt}
           </p>
           <p className="font-medium">{formatClinicDate(appointment.expectedTime)} · {formatClinicTime(appointment.expectedTime)}</p>
           <p className="text-muted-foreground">
-            Session {formatClinicTime(appointment.sessionStart)} – {formatClinicTime(appointment.sessionEnd)}
+            {fmt(a.session, { start: formatClinicTime(appointment.sessionStart), end: formatClinicTime(appointment.sessionEnd) })}
           </p>
         </div>
 
         <div className="rounded-xl border bg-muted/30 p-3 text-sm">
           <p className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Ticket className="size-3.5" /> Token code
+            <Ticket className="size-3.5" /> {a.tokenCode}
           </p>
           <p className="font-mono font-medium">{appointment.tokenCode || "—"}</p>
-          <p className="text-muted-foreground">Fee {formatCurrency(fee)}</p>
+          <p className="text-muted-foreground">{fmt(a.fee, { fee: formatCurrency(fee) })}</p>
         </div>
       </CardContent>
 
       <CardFooter className="flex-wrap justify-end gap-2">
         <Button asChild variant="ghost" size="sm" className="mr-auto">
-          <Link href={`/consultation/doctor/${appointment.doctorId || appointment.doctor?.id || ""}`}>View doctor</Link>
+          <Link href={`/consultation/doctor/${appointment.doctorId || appointment.doctor?.id || ""}`}>{a.viewDoctor}</Link>
         </Button>
 
         {appointment.paymentStatus === "PAID" && appointment.payment && (
           <Button asChild variant="outline" size="sm">
             <a href={`/api/invoices/${appointment.id}`} target="_blank" rel="noopener noreferrer">
-              <FileDown className="size-4" /> View invoice
+              <FileDown className="size-4" /> {a.invoice}
             </a>
           </Button>
         )}
 
         {canCancel && (
           <Button variant="outline" size="sm" onClick={() => onCancel(appointment)} className="text-destructive hover:text-destructive">
-            <XCircle className="size-4" /> Cancel
+            <XCircle className="size-4" /> {a.cancel}
           </Button>
         )}
 
         {canPay && (
           <Button size="sm" onClick={() => onPay(appointment.id)} disabled={isPaying}>
             <CreditCard className="size-4" />
-            {isPaying ? "Redirecting..." : "Pay now"}
+            {isPaying ? a.redirecting : a.payNow}
           </Button>
         )}
       </CardFooter>
@@ -136,6 +139,7 @@ const PatientAppointmentsList = ({ appointments, feedbackType, feedbackMessage }
   const router = useRouter()
   const now = useNow()
   const [cancelling, setCancelling] = useState<IAppointment | null>(null)
+  const a = useT().patient.appointments
 
   const initiatePaymentMutation = useMutation({ mutationFn: initiateAppointmentPaymentAction })
 
@@ -154,11 +158,11 @@ const PatientAppointmentsList = ({ appointments, feedbackType, feedbackMessage }
   const handlePayNow = async (appointmentId: string) => {
     const result = await initiatePaymentMutation.mutateAsync(appointmentId)
     if (!result.success) {
-      toast.error(result.message || "Failed to start payment")
+      toast.error(result.message || a.payFailed)
       return
     }
     if (!result.data.paymentUrl) {
-      toast.error("Payment link is unavailable right now")
+      toast.error(a.noPayLink)
       return
     }
     window.location.assign(result.data.paymentUrl)
@@ -183,18 +187,18 @@ const PatientAppointmentsList = ({ appointments, feedbackType, feedbackMessage }
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">My Appointments</h1>
-          <p className="text-sm text-muted-foreground">Your visit tokens, times and payments. Show your token when you&apos;re called.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{a.title}</h1>
+          <p className="text-sm text-muted-foreground">{a.lead}</p>
         </div>
         <Button asChild>
-          <Link href="/consultation">Book an appointment</Link>
+          <Link href="/consultation">{a.book}</Link>
         </Button>
       </div>
 
       {feedbackType && feedbackMessage && (
         <Alert variant={feedbackType === "error" ? "destructive" : "default"}>
           <AlertCircle className="size-4" />
-          <AlertTitle>{feedbackType === "error" ? "Payment update" : "Appointment update"}</AlertTitle>
+          <AlertTitle>{feedbackType === "error" ? a.paymentUpdate : a.appointmentUpdate}</AlertTitle>
           <AlertDescription>{feedbackMessage}</AlertDescription>
         </Alert>
       )}
@@ -202,20 +206,20 @@ const PatientAppointmentsList = ({ appointments, feedbackType, feedbackMessage }
       {unpaidUpcoming > 0 && (
         <Alert>
           <CreditCard className="size-4" />
-          <AlertTitle>{unpaidUpcoming === 1 ? "1 appointment needs payment" : `${unpaidUpcoming} appointments need payment`}</AlertTitle>
-          <AlertDescription>Pay before the appointment time — unpaid appointments are cancelled automatically once their time has passed.</AlertDescription>
+          <AlertTitle>{unpaidUpcoming === 1 ? a.needsPaymentOne : fmt(a.needsPayment, { n: unpaidUpcoming })}</AlertTitle>
+          <AlertDescription>{a.payBefore}</AlertDescription>
         </Alert>
       )}
 
       {appointments.length === 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>No appointments yet</CardTitle>
-            <CardDescription>Choose a doctor and pick an available time slot to get your token.</CardDescription>
+            <CardTitle>{a.noneTitle}</CardTitle>
+            <CardDescription>{a.noneHint}</CardDescription>
           </CardHeader>
           <CardFooter>
             <Button asChild>
-              <Link href="/consultation">Browse doctors</Link>
+              <Link href="/consultation">{a.browse}</Link>
             </Button>
           </CardFooter>
         </Card>
@@ -223,17 +227,17 @@ const PatientAppointmentsList = ({ appointments, feedbackType, feedbackMessage }
         <>
           <section className="space-y-3" aria-labelledby="upcoming-heading">
             <h2 id="upcoming-heading" className="flex items-center gap-2 text-lg font-semibold">
-              Upcoming <Badge variant="secondary">{upcoming.length}</Badge>
+              {a.upcoming} <Badge variant="secondary">{upcoming.length}</Badge>
             </h2>
             {upcoming.length ? renderList(upcoming, true) : (
-              <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No upcoming appointments.</p>
+              <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{a.noUpcoming}</p>
             )}
           </section>
 
           {past.length > 0 && (
             <section className="space-y-3" aria-labelledby="past-heading">
               <h2 id="past-heading" className="flex items-center gap-2 text-lg font-semibold">
-                Past &amp; cancelled <Badge variant="secondary">{past.length}</Badge>
+                {a.past} <Badge variant="secondary">{past.length}</Badge>
               </h2>
               {renderList(past, false)}
             </section>
@@ -244,21 +248,23 @@ const PatientAppointmentsList = ({ appointments, feedbackType, feedbackMessage }
       <ConfirmActionDialog
         open={!!cancelling}
         onOpenChange={(open) => !open && setCancelling(null)}
-        title="Cancel appointment"
+        title={a.cancelTitle}
         description={
           <>
-            Cancel your appointment with <strong>{cancelling?.doctor?.name ?? "the doctor"}</strong> on{" "}
-            {formatClinicDateTime(cancelling?.expectedTime)}
-            {cancelling?.tokenNumber ? <> (serial #{cancelling.tokenNumber})</> : null}? Your serial will be given to the next patient who books.
-            {cancelling?.paymentStatus === "PAID" && " You've already paid — contact the clinic about a refund."}
+            {fmt(a.cancelBody, {
+              doctor: cancelling?.doctor?.name ?? a.theDoctor,
+              when: formatClinicDateTime(cancelling?.expectedTime),
+              serial: cancelling?.tokenNumber ? fmt(a.cancelSerial, { n: cancelling.tokenNumber }) : "",
+            })}
+            {cancelling?.paymentStatus === "PAID" && a.cancelPaid}
           </>
         }
-        confirmLabel="Cancel appointment"
-        pendingLabel="Cancelling..."
+        confirmLabel={a.cancelTitle}
+        pendingLabel={a.cancelling}
         destructive
         action={() => changeAppointmentStatusAction(cancelling!.id, "CANCELED")}
         invalidateKeys={[["appointments"], ["dashboard-stats"]]}
-        successMessage="Appointment cancelled"
+        successMessage={a.cancelled}
         onSuccess={() => router.refresh()}
       />
     </div>

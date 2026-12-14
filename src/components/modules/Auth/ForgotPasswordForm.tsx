@@ -9,11 +9,13 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { z } from "zod"
+import { useT } from "@/i18n/I18nProvider"
 import AuthShell from "./AuthShell"
 
-const emailSchema = z.email("Enter a valid email address")
+const emailSchema = z.email()
 
 const ForgotPasswordForm = ({ defaultEmail = "" }: { defaultEmail?: string }) => {
+  const t = useT().auth
   const router = useRouter()
   const [email, setEmail] = useState(defaultEmail)
   const [error, setError] = useState<string>()
@@ -25,7 +27,7 @@ const ForgotPasswordForm = ({ defaultEmail = "" }: { defaultEmail?: string }) =>
     setServerError(null)
     const parsed = emailSchema.safeParse(email.trim())
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message)
+      setError(t.errors.email)
       return
     }
     setError(undefined)
@@ -37,7 +39,7 @@ const ForgotPasswordForm = ({ defaultEmail = "" }: { defaultEmail?: string }) =>
     if (!result.success) {
       setServerError(
         result.message === "Email not verified"
-          ? "This email hasn't been verified yet. Log in once to receive a verification code, verify it, then try again."
+          ? t.errors.notVerified
           : result.message,
       )
       return
@@ -49,13 +51,13 @@ const ForgotPasswordForm = ({ defaultEmail = "" }: { defaultEmail?: string }) =>
   return (
     <AuthShell
       icon={LockKeyhole}
-      title="Forgot your password?"
-      description="Enter your account email and we'll send you a 6-digit code to reset it."
+      title={t.forgot.title}
+      description={t.forgot.description}
       footer={
         <span>
-          Remembered it?{" "}
+          {t.forgot.remembered}{" "}
           <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
-            Back to log in
+            {t.forgot.back}
           </Link>
         </span>
       }
@@ -63,7 +65,7 @@ const ForgotPasswordForm = ({ defaultEmail = "" }: { defaultEmail?: string }) =>
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormInput
           id="forgot-email"
-          label="Email"
+          label={t.fields.email}
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
@@ -80,7 +82,7 @@ const ForgotPasswordForm = ({ defaultEmail = "" }: { defaultEmail?: string }) =>
 
         <Button type="submit" className="w-full" size="lg" disabled={isPending}>
           {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {isPending ? "Sending code..." : "Send reset code"}
+          {isPending ? t.forgot.pending : t.forgot.submit}
         </Button>
       </form>
     </AuthShell>

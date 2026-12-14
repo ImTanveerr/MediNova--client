@@ -1,5 +1,8 @@
 "use client"
 
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
+
 import { getPublicDoctorById } from "@/services/doctor.services"
 import { Button } from "@/components/ui/button"
 import {
@@ -39,6 +42,7 @@ const BookAppointmentModal = ({
   triggerClassName,
   fullWidth = false,
 }: BookAppointmentModalProps) => {
+  const b = useT().consult.book
   const [open, setOpen] = useState(false)
   const [selectedKey, setSelectedKey] = useState<string>("")
 
@@ -72,7 +76,7 @@ const BookAppointmentModal = ({
 
   const handleProceed = () => {
     if (!selectedKey) {
-      toast.error("Select a session first")
+      toast.error(b.selectFirst)
       return
     }
 
@@ -86,7 +90,7 @@ const BookAppointmentModal = ({
     }
 
     if (viewerRole && viewerRole !== "PATIENT") {
-      toast.error("Only patient accounts can book appointments")
+      toast.error(b.patientsOnly)
       return
     }
 
@@ -101,37 +105,37 @@ const BookAppointmentModal = ({
       <DialogTrigger asChild>
         <Button type="button" className={triggerClassName}>
           <CalendarPlus className="size-4" />
-          Book appointment
+          {b.trigger}
         </Button>
       </DialogTrigger>
 
       <DialogContent className="overflow-hidden p-0 sm:max-w-2xl">
         <DialogHeader className="shrink-0 border-b px-6 py-5 pr-14">
-          <DialogTitle>Book Appointment</DialogTitle>
+          <DialogTitle>{b.title}</DialogTitle>
           <DialogDescription>
-            Pick a session with {doctorName || data?.data.name || "this doctor"}. You get the next serial number in that session
-            {settings ? ` (${settings.slotDurationMinutes} minutes per patient)` : ""}.
+            {fmt(b.pick, { doctor: doctorName || data?.data.name || b.thisDoctor })}
+            {settings ? fmt(b.perPatient, { n: settings.slotDurationMinutes }) : ""}.
           </DialogDescription>
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="space-y-4 px-6 py-5">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <Badge variant="secondary">Next {settings?.bookingWindowDays ?? 14} days</Badge>
-              <Badge variant="secondary">Serials in booking order</Badge>
-              {!isAuthenticated && <Badge variant="outline">Login required to continue</Badge>}
+              <Badge variant="secondary">{fmt(b.nextDays, { n: settings?.bookingWindowDays ?? 14 })}</Badge>
+              <Badge variant="secondary">{b.inOrder}</Badge>
+              {!isAuthenticated && <Badge variant="outline">{b.loginRequired}</Badge>}
             </div>
 
             {isBusy && (
               <div className="flex items-center gap-2 rounded-xl border p-4 text-sm text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" />
-                Loading sessions...
+                {b.loading}
               </div>
             )}
 
             {!isBusy && sessionsByDay.length === 0 && (
               <div className="rounded-xl border p-4 text-sm text-muted-foreground">
-                This doctor has no sessions in the next {settings?.bookingWindowDays ?? 14} days.
+                {fmt(b.none, { n: settings?.bookingWindowDays ?? 14 })}
               </div>
             )}
 
@@ -160,12 +164,12 @@ const BookAppointmentModal = ({
                         >
                           <p className="font-medium">{formatClockRange(session.startTime, session.endTime)}</p>
                           <p className="mt-1 text-xs text-muted-foreground">
-                            {isFull ? "Fully booked" : `${session.available} of ${session.capacity} serials left`}
+                            {isFull ? b.full : fmt(b.left, { available: session.available, capacity: session.capacity })}
                           </p>
                           {!isFull && (
                             <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-primary">
                               <Ticket className="size-3.5" />
-                              Serial #{session.nextSerial} · around {formatClinicTime(session.nextExpectedTime)}
+                              {fmt(b.serialAround, { serial: session.nextSerial ?? "", time: formatClinicTime(session.nextExpectedTime) })}
                             </p>
                           )}
                         </button>
@@ -179,7 +183,7 @@ const BookAppointmentModal = ({
 
         <DialogFooter className="shrink-0 border-t px-6 py-4">
           <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-            Cancel
+            {b.cancel}
           </Button>
           {/* Nothing to proceed with until a session is picked (and none exist when the doctor has no hours). */}
           <Button
@@ -188,7 +192,7 @@ const BookAppointmentModal = ({
             disabled={!selectedKey}
             className={fullWidth ? "w-full sm:w-auto" : undefined}
           >
-            {isAuthenticated ? "Proceed to Confirm" : "Login to Continue"}
+            {isAuthenticated ? b.proceed : b.login}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -9,6 +9,8 @@ import { verifyCheckoutSessionAction, type IVerifiedPayment } from "@/services/a
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { AlertCircle, CheckCircle2, Clock, FileDown, Loader2 } from "lucide-react"
 import Link from "next/link"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 import { useEffect, useRef } from "react"
 
 // Card payments are normally confirmed instantly; poll briefly in case Stripe is still settling.
@@ -18,6 +20,7 @@ const MAX_ATTEMPTS = 10
 type Phase = "checking" | "paid" | "pending" | "error"
 
 const PaymentResult = ({ sessionId }: { sessionId: string }) => {
+  const r = useT().patient.result
   const queryClient = useQueryClient()
   const attemptsRef = useRef(0)
 
@@ -56,26 +59,26 @@ const PaymentResult = ({ sessionId }: { sessionId: string }) => {
   const content: Record<Phase, { icon: React.ReactNode; title: string; description: string; tone: string }> = {
     checking: {
       icon: <Loader2 className="h-8 w-8 animate-spin" />,
-      title: "Confirming your payment…",
-      description: "This usually takes a few seconds. Please don't close this page.",
+      title: r.checkingTitle,
+      description: r.checking,
       tone: "bg-primary/10 text-primary",
     },
     paid: {
       icon: <CheckCircle2 className="h-8 w-8" />,
-      title: "Payment successful",
-      description: "Your appointment is confirmed. Your token, receipt and invoice are on their way to your email.",
+      title: r.paidTitle,
+      description: r.paid,
       tone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
     },
     pending: {
       icon: <Clock className="h-8 w-8" />,
-      title: "Payment is still processing",
-      description: "Stripe hasn't confirmed this payment yet. It will update automatically — check My Appointments in a few minutes. You won't be charged twice.",
+      title: r.pendingTitle,
+      description: r.pending,
       tone: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
     },
     error: {
       icon: <AlertCircle className="h-8 w-8" />,
-      title: "We couldn't confirm this payment",
-      description: `${(error as Error | null)?.message ?? "Something went wrong."} If you were charged, it will still be applied to your appointment — check My Appointments shortly.`,
+      title: r.errorTitle,
+      description: fmt(r.error, { reason: (error as Error | null)?.message ?? r.wentWrong }),
       tone: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
     },
   }
@@ -99,28 +102,28 @@ const PaymentResult = ({ sessionId }: { sessionId: string }) => {
           <CardContent className="space-y-4">
             {data.tokenNumber && (
               <div className="mx-auto w-fit rounded-2xl border-2 border-dashed border-primary/40 px-8 py-3">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your serial</p>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{r.serial}</p>
                 <p className="text-4xl font-bold text-primary tabular-nums">#{data.tokenNumber}</p>
                 <p className="font-mono text-xs text-muted-foreground">{data.tokenCode}</p>
               </div>
             )}
             <dl className="grid gap-3 rounded-xl border bg-muted/30 p-4 text-left text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-xs text-muted-foreground">Doctor</dt>
+                <dt className="text-xs text-muted-foreground">{r.doctor}</dt>
                 <dd className="font-medium">{data.doctor.name}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Expected at</dt>
+                <dt className="text-xs text-muted-foreground">{r.expectedAt}</dt>
                 <dd className="font-medium">{formatClinicDateTime(data.expectedTime)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Amount</dt>
+                <dt className="text-xs text-muted-foreground">{r.amount}</dt>
                 <dd className="font-medium">{formatCurrency(data.payment?.amount)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Status</dt>
+                <dt className="text-xs text-muted-foreground">{r.status}</dt>
                 <dd className={cn("font-medium", data.paymentStatus === "PAID" ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400")}>
-                  {data.paymentStatus === "PAID" ? "Paid" : "Awaiting confirmation"}
+                  {data.paymentStatus === "PAID" ? r.paidStatus : r.awaiting}
                 </dd>
               </div>
             </dl>
@@ -132,17 +135,17 @@ const PaymentResult = ({ sessionId }: { sessionId: string }) => {
             <Button asChild variant="outline">
               <a href={`/api/invoices/${data.id}`} target="_blank" rel="noopener noreferrer">
                 <FileDown className="h-4 w-4" />
-                View invoice
+                {r.invoice}
               </a>
             </Button>
           )}
           <Button asChild disabled={phase === "checking"}>
-            <Link href="/dashboard/my-appointments">Go to my appointments</Link>
+            <Link href="/dashboard/my-appointments">{r.myAppointments}</Link>
           </Button>
         </CardFooter>
 
         {phase === "checking" && (isFetching || failureCount > 0) && (
-          <p className="pb-4 text-xs text-muted-foreground">Checking with Stripe…</p>
+          <p className="pb-4 text-xs text-muted-foreground">{r.checkingStripe}</p>
         )}
       </Card>
     </div>

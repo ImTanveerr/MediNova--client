@@ -1,0 +1,210 @@
+/*
+ * MediNova theme — the single source of colour for the whole app.
+ *
+ * 1. Brand scales: the raw palette (teal = brand, navy = ink and panels, sand = page).
+ * 2. Semantic tokens: what each colour is FOR, in light (:root) and dark (.dark).
+ * 3. Tailwind mapping (@theme inline): makes every token a utility, e.g. bg-page, text-ink,
+ *    bg-panel, text-panel-muted, bg-accent, text-primary, bg-success-soft, text-rating.
+ *
+ * Components should only use these tokens (plus white/black overlays on panels), never a raw
+ * Tailwind hue like violet-500 or amber-100. To re-colour the product, change this file.
+ */
+
+/* ── 1. Brand scales ─────────────────────────────────────────────── */
+:root {
+  --brand-50: oklch(0.975 0.018 186);
+  --brand-100: oklch(0.945 0.035 186);
+  --brand-200: oklch(0.89 0.065 186);
+  --brand-300: oklch(0.83 0.095 186);
+  --brand-400: oklch(0.74 0.12 186);
+  --brand-500: oklch(0.64 0.12 186);
+  --brand-600: oklch(0.48 0.1 186);
+  --brand-700: oklch(0.42 0.085 186);
+  --brand-800: oklch(0.38 0.07 188);
+  --brand-900: oklch(0.3 0.05 190);
+
+  --navy-700: oklch(0.32 0.045 242);
+  --navy-800: oklch(0.27 0.045 242);
+  --navy-900: oklch(0.235 0.045 242); /* #0c2233 */
+  --navy-950: oklch(0.16 0.02 258);
+
+  --sand-50: oklch(0.973 0.006 85); /* #f7f5f0 */
+}
+
+/* ── 2. Semantic tokens: light ───────────────────────────────────── */
+:root {
+  /* Public pages: warm off-white page, white surfaces, navy ink */
+  --page: var(--sand-50);
+  --ink: var(--navy-900);
+
+  /* Emphasis panels (info strip, footer, call-to-action, banners): navy in both themes */
+  --panel: var(--navy-900);
+  --panel-foreground: oklch(0.97 0.005 240);
+  --panel-muted: oklch(0.8 0.02 240);
+  --panel-accent: var(--brand-300);
+  --panel-danger: oklch(0.8 0.11 20);
+  --panel-line: oklch(1 0 0 / 12%);
+
+  /* Status — only for meaning, never decoration */
+  --success: oklch(0.5 0.12 160);
+  --success-soft: oklch(0.95 0.04 160);
+  --warning: oklch(0.5 0.11 65);
+  --warning-soft: oklch(0.96 0.05 85);
+  --danger: oklch(0.55 0.2 25);
+  --danger-soft: oklch(0.96 0.03 20);
+  --rating: oklch(0.8 0.16 80);
+
+  /* Shared UI tokens (shadcn) */
+  /* MediNova — deep teal primary, cool slate neutrals, navy ink. */
+  --background: oklch(0.985 0.003 240);
+  --foreground: var(--navy-900);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--navy-900);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--navy-900);
+  --primary: var(--brand-600);
+  --primary-foreground: oklch(0.99 0.005 186);
+  --secondary: oklch(0.955 0.012 200);
+  --secondary-foreground: oklch(0.3 0.04 220);
+  --muted: oklch(0.965 0.005 245);
+  --muted-foreground: oklch(0.5 0.022 255);
+  --accent: var(--brand-100);
+  --accent-foreground: var(--brand-800);
+  --destructive: oklch(0.577 0.215 27.3);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.915 0.008 245);
+  --input: oklch(0.9 0.01 245);
+  --ring: var(--brand-500);
+  --chart-1: var(--brand-500);
+  --chart-2: oklch(0.55 0.18 264);
+  --chart-3: oklch(0.77 0.16 70);
+  --chart-4: oklch(0.65 0.2 15);
+  --chart-5: oklch(0.6 0.18 300);
+  /* Dashboard sidebar: deep navy panel */
+  --sidebar: var(--navy-900);
+  --sidebar-foreground: oklch(0.82 0.02 250);
+  --sidebar-primary: var(--brand-400);
+  --sidebar-primary-foreground: oklch(0.2 0.04 220);
+  --sidebar-accent: var(--navy-700);
+  --sidebar-accent-foreground: oklch(0.97 0.005 250);
+  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar-ring: var(--brand-500);
+}
+
+/* ── 2. Semantic tokens: dark ────────────────────────────────────── */
+.dark {
+  --page: var(--navy-950);
+  --ink: oklch(0.95 0.008 250);
+
+  --panel: oklch(0.25 0.035 245);
+  --panel-foreground: oklch(0.97 0.005 240);
+  --panel-muted: oklch(0.8 0.02 240);
+  --panel-accent: var(--brand-300);
+  --panel-danger: oklch(0.8 0.11 20);
+  --panel-line: oklch(1 0 0 / 10%);
+
+  --success: oklch(0.82 0.12 160);
+  --success-soft: oklch(0.38 0.07 160 / 0.5);
+  --warning: oklch(0.86 0.12 80);
+  --warning-soft: oklch(0.42 0.08 75 / 0.45);
+  --danger: oklch(0.78 0.13 20);
+  --danger-soft: oklch(0.4 0.12 20 / 0.45);
+  --rating: oklch(0.82 0.15 80);
+
+  --background: var(--navy-950);
+  --foreground: oklch(0.95 0.008 250);
+  --card: oklch(0.2 0.025 258);
+  --card-foreground: oklch(0.95 0.008 250);
+  --popover: oklch(0.2 0.025 258);
+  --popover-foreground: oklch(0.95 0.008 250);
+  --primary: var(--brand-400);
+  --primary-foreground: oklch(0.18 0.03 220);
+  --secondary: oklch(0.27 0.03 240);
+  --secondary-foreground: oklch(0.95 0.008 250);
+  --muted: oklch(0.25 0.025 258);
+  --muted-foreground: oklch(0.7 0.02 250);
+  --accent: oklch(0.3 0.05 195 / 0.7);
+  --accent-foreground: oklch(0.92 0.04 186);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.6 0.1 186);
+  --chart-1: oklch(0.72 0.12 184.7);
+  --chart-2: oklch(0.65 0.17 264);
+  --chart-3: oklch(0.8 0.15 70);
+  --chart-4: oklch(0.7 0.19 15);
+  --chart-5: oklch(0.7 0.17 300);
+  --sidebar: oklch(0.13 0.02 258);
+  --sidebar-foreground: oklch(0.8 0.02 250);
+  --sidebar-primary: var(--brand-400);
+  --sidebar-primary-foreground: oklch(0.18 0.03 220);
+  --sidebar-accent: oklch(0.22 0.03 258);
+  --sidebar-accent-foreground: oklch(0.97 0.005 250);
+  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar-ring: oklch(0.6 0.1 186);
+}
+
+/* ── 3. Tailwind mapping ─────────────────────────────────────────── */
+@theme inline {
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+
+  --color-page: var(--page);
+  --color-ink: var(--ink);
+  --color-panel: var(--panel);
+  --color-panel-foreground: var(--panel-foreground);
+  --color-panel-muted: var(--panel-muted);
+  --color-panel-accent: var(--panel-accent);
+  --color-panel-danger: var(--panel-danger);
+  --color-panel-line: var(--panel-line);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-rating: var(--rating);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+}

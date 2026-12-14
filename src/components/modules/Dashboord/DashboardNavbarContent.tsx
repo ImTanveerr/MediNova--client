@@ -11,6 +11,8 @@ import { useState } from "react"
 import DashboardMobileSidebar from "./DashboardMobileSidebar"
 import NotificationBell from "@/components/shared/NotificationBell"
 import ThemeToggle from "@/components/shared/ThemeToggle"
+import LanguageSwitcher from "@/components/shared/LanguageSwitcher"
+import { useT } from "@/i18n/I18nProvider"
 import UserDropdown from "./UserDropdown"
 
 interface DashboardNavbarProps {
@@ -22,23 +24,26 @@ interface DashboardNavbarProps {
 /** Title of the nav item for the current page (longest matching href wins). */
 const useCurrentPageTitle = (navItems: NavSection[], dashboardHome: string) => {
   const pathname = usePathname()
-  if (pathname === dashboardHome) return "Overview"
+  const t = useT()
+  const titles = t.shell.navTitles as Record<string, string>
+  if (pathname === dashboardHome) return t.shell.navTitles.Dashboard
   const match = navItems
     .flatMap((section) => section.items)
     .filter((item) => item.href !== "/" && (pathname === item.href || pathname.startsWith(`${item.href}/`)))
     .sort((a, b) => b.href.length - a.href.length)[0]
-  return match?.title ?? "Dashboard"
+  return match ? (titles[match.title] ?? match.title) : t.shell.navTitles.Dashboard
 }
 
 const DashboardNavbarContent = ({ dashboardHome, navItems, userInfo }: DashboardNavbarProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const title = useCurrentPageTitle(navItems, dashboardHome)
+  const t = useT()
 
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-lg md:px-6">
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
         <SheetTrigger asChild>
-          <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open navigation">
+          <Button variant="ghost" size="icon" className="md:hidden" aria-label={t.shell.openNavigation}>
             <Menu className="h-5 w-5" />
           </Button>
         </SheetTrigger>
@@ -62,6 +67,7 @@ const DashboardNavbarContent = ({ dashboardHome, navItems, userInfo }: Dashboard
           <ExternalLink className="h-3.5 w-3.5" />
         </Link>
       </Button>
+      <LanguageSwitcher className="hidden sm:inline-flex" />
       <ThemeToggle />
       <NotificationBell />
       <UserDropdown userInfo={userInfo} />

@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { type ApiErrorResponse } from "@/types/api.types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "sonner"
+import { useT } from "@/i18n/I18nProvider";
 
 interface ConfirmActionDialogProps {
   open: boolean;
@@ -45,6 +46,7 @@ const ConfirmActionDialog = ({
   successMessage,
   onSuccess,
 }: ConfirmActionDialogProps) => {
+  const cancelText = useT().common.actions.cancel
   const queryClient = useQueryClient();
   const { mutateAsync, isPending } = useMutation({ mutationFn: action });
 
@@ -72,7 +74,7 @@ const ConfirmActionDialog = ({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isPending}>{cancelText}</AlertDialogCancel>
           <AlertDialogAction
             variant={destructive ? "destructive" : "default"}
             disabled={isPending}

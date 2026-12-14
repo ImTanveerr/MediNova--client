@@ -52,6 +52,11 @@ export interface IAppointment {
   tokenCode?: string | null
   /** Visit day as a UTC-midnight date, e.g. "2026-12-08T00:00:00.000Z". */
   tokenDate?: string | null
+  /** Real visit times, set when the doctor starts and completes the visit. */
+  startedAt?: string | null
+  completedAt?: string | null
+  /** The doctor called this serial and the patient wasn't there (visit stays SCHEDULED). */
+  noShowAt?: string | null
   doctor?: IAppointmentDoctor | null
   patient?: IAppointmentPatient | null
   payment?: IAppointmentPayment | null

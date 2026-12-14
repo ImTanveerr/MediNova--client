@@ -7,10 +7,12 @@ import { Loader2, MailCheck } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { toast } from "sonner"
+import { useT } from "@/i18n/I18nProvider"
 import AuthShell from "./AuthShell"
 import { OtpField } from "./PasswordField"
 
 const VerifyEmailForm = ({ email }: { email: string }) => {
+  const t = useT().auth
   const [otp, setOtp] = useState("")
   const [error, setError] = useState<string>()
   const [serverError, setServerError] = useState<string | null>(null)
@@ -22,7 +24,7 @@ const VerifyEmailForm = ({ email }: { email: string }) => {
     event.preventDefault()
     setServerError(null)
     if (otp.length !== 6) {
-      setError("Enter the 6-digit code from your email")
+      setError(t.errors.code)
       return
     }
     setError(undefined)
@@ -36,26 +38,26 @@ const VerifyEmailForm = ({ email }: { email: string }) => {
       return
     }
 
-    toast.success("Email verified. Log in to continue.")
+    toast.success(t.verify.done)
     window.location.replace(loginHref)
   }
 
   return (
     <AuthShell
       icon={MailCheck}
-      title="Verify your email"
+      title={t.verify.title}
       description={
         <>
-          We sent a 6-digit code to <span className="font-medium text-foreground">{email}</span>. It expires in 10 minutes.
+          {t.verify.sentTo} <span className="font-medium text-foreground">{email}</span>. {t.verify.expires}
         </>
       }
       footer={
         <span className="text-center">
-          Code expired or didn&apos;t arrive?{" "}
+          {t.verify.noCode}{" "}
           <Link href={loginHref} className="font-medium text-primary underline-offset-4 hover:underline">
-            Log in again
+            {t.verify.logInAgain}
           </Link>{" "}
-          to get a new one.
+          {t.verify.toGetNew}
         </span>
       }
     >
@@ -70,7 +72,7 @@ const VerifyEmailForm = ({ email }: { email: string }) => {
 
         <Button type="submit" className="w-full" size="lg" disabled={isPending}>
           {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {isPending ? "Verifying..." : "Verify email"}
+          {isPending ? t.verify.pending : t.verify.submit}
         </Button>
       </form>
     </AuthShell>

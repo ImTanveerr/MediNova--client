@@ -8,6 +8,8 @@ export type NotificationType =
   | "PRESCRIPTION"
   | "REVIEW"
   | "DIAGNOSTIC"
+  | "HEALTH_PLAN"
+  | "MEDICINE"
   | "SYSTEM"
 
 export type NotificationLevel = "INFO" | "SUCCESS" | "WARNING" | "ERROR"

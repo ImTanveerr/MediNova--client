@@ -67,6 +67,13 @@ export const changeAppointmentStatusAction = async (id: string, status: string) 
     "Failed to update appointment status",
   )
 
+/** Doctor/admin: the called patient isn't here (noShow true), or they turned up after all (false). */
+export const setNoShowAction = async (id: string, noShow: boolean) =>
+  runAction(
+    () => httpClient.patch<IAppointment>(`/appointments/${id}/no-show`, { noShow }),
+    "Failed to update the visit",
+  )
+
 export interface IVerifiedPayment {
   id: string
   paymentStatus: "PAID" | "UNPAID"

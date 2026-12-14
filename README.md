@@ -1,6 +1,6 @@
-# Queueless — clinic booking without the waiting room
+# MediNova — complete hospital care, connected
 
-Queueless lets patients book an in-person visit with a doctor and get a **serial number with an expected time**, so they arrive when it's their turn instead of waiting for hours. Doctors set their weekly chamber hours and run their day from a live patient queue; admins manage the clinic, payments and refunds.
+MediNova is a hospital management system. Patients book specialists by **serial number with an expected time**, pay for visits and lab tests, request health checkup plans, order medicine for delivery and keep their prescriptions, reports and invoices in one account. Doctors run their day from a live patient queue and write prescriptions with medicines and lab tests. Hospital admins manage doctors, departments, schedules, the lab, the pharmacy, payments and refunds, and see reports.
 
 The project is split into two apps that run side by side:
 
@@ -40,18 +40,26 @@ The project is split into two apps that run side by side:
 - Notification bell: booking result, payment received or failed, refunds, cancellations, "your turn is near" reminders, new prescriptions.
 - Live position on today's appointments ("Now serving #05 · 2 ahead of you"), and an "almost your turn" alert in the app and, if the backend has texting set up, by SMS or WhatsApp.
 - Diagnostics: see prescribed tests with prices and lab status, pay online, open reports.
+- Health Plans: browse checkup bundles (tests plus a doctor's review at one price) and send a request; the clinic calls back to fix a date and the patient pays at the clinic.
+- Medicine: search the pharmacy price list, add to a cart, and order for cash on delivery. Prescription-only medicines need one of the patient's prescriptions attached. Orders can be tracked and cancelled until they're sent out.
+- Language: an English / বাংলা switch in the top bar (saved in a `NEXT_LOCALE` cookie). The public pages, sign-in pages, dashboard menus, notifications and the patient's booking, appointments and payment screens are translated. The other dashboard pages, data from the database and emails stay in English for now. Texts live in `src/i18n/messages/`, one file per area with English and Bangla side by side; TypeScript fails the build if a Bangla text is missing.
 
 **Doctors**
 - Weekly schedule editor (sessions inside the clinic's office hours).
 - Live patient queue per day: start, complete or cancel visits, then write a structured prescription (medicines, tests, advice). It is emailed to the patient as a PDF.
 - Dashboard with today's queue, ratings and booking trends.
 - Waiting-room screen (`/queue/<doctorId>`, opened from Patient Queue): a full-screen, live "now serving / next in line" board for a TV or tablet. Public, shows serial numbers only.
+- No-shows: on Patient Queue the doctor can mark a called patient "Not here". They're skipped (shown as "missed" on the waiting-room screen) and can still be started if they arrive. Real start and finish times are recorded, and when a session runs late, patients see a corrected estimate.
+- Browser alerts: "Alerts on this device" in the notification bell sends notifications as browser push, even with the tab closed. The site can be installed as an app (on iPhone, add it to the Home Screen to get alerts). Logging out turns alerts off on that device. Needs the backend's VAPID keys.
 
 **Admins / super admin**
 - Dashboard with today's visits, revenue, bookings chart and status breakdown.
 - Manage doctors, patients, admins, specialties, office hours and every appointment.
 - Payments: record cash payments, sync with Stripe, issue refunds, resend invoices.
 - Moderate prescriptions and reviews.
+- Reports: bookings, completed visits, no-show rate, real average wait and consultation time, on-time rate, net revenue by month (consultations, diagnostics, medicine, refunds), busiest weekdays and a per-doctor table, for any date range up to a year. Appointments and payments can be downloaded as CSV.
+- Health Plans and Plan Requests: create and edit plans from catalog tests, then work through patients' requests (contacted, scheduled, completed, cancelled) with a note the patient sees.
+- Medicines and Medicine Orders: keep the price list (hide or delete items), then confirm, send out and mark orders delivered, or cancel with a reason. Patients are notified at every step.
 
 ---
 
@@ -184,7 +192,7 @@ For card payments use Stripe's test card `4242 4242 4242 4242`, any future expir
 | --- | --- | --- |
 | `NODE_ENV` | `development` | `development` or `production`. |
 | `PORT` | `5000` | API port. |
-| `DATABASE_URL` | `postgresql://user:pass@localhost:5432/queueless` | PostgreSQL connection string. |
+| `DATABASE_URL` | `postgresql://user:pass@localhost:5432/medinova` | PostgreSQL connection string. |
 | `BETTER_AUTH_SECRET` | long random string | Signs Better Auth sessions. |
 | `BETTER_AUTH_URL` | `http://localhost:5000` | Public URL of the backend (no `/api/v1`). |
 | `ACCESS_TOKEN_SECRET` | long random string | Signs access tokens. **Copy the same value into the frontend's `JWT_ACCESS_SECRET`.** |
@@ -197,7 +205,7 @@ For card payments use Stripe's test card `4242 4242 4242 4242`, any future expir
 | `EMAIL_SENDER_SMTP_PORT` | `465` | |
 | `EMAIL_SENDER_SMTP_USER` | `you@gmail.com` | |
 | `EMAIL_SENDER_SMTP_PASS` | app password | For Gmail, use an [App Password](https://myaccount.google.com/apppasswords), not your normal password. |
-| `EMAIL_SENDER_SMTP_FROM` | `Queueless <you@gmail.com>` | Sender shown to users. |
+| `EMAIL_SENDER_SMTP_FROM` | `MediNova <you@gmail.com>` | Sender shown to users. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from Google Cloud | "Continue with Google" login. |
 | `GOOGLE_CALLBACK_URL` | `http://localhost:5000/api/v1/auth/google/success` | |
 | `FRONTEND_URL` | `http://localhost:3000` | Used for CORS and links in emails. |

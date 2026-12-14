@@ -10,12 +10,13 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { toast } from "sonner"
 import { z } from "zod"
+import { useT } from "@/i18n/I18nProvider"
 import AuthShell from "./AuthShell"
 import { PasswordChecklist, PasswordField, getPasswordError } from "./PasswordField"
 
 const schema = z.object({
-  name: z.string().trim().min(2, "Enter your full name").max(100, "Name must be under 100 characters"),
-  email: z.email("Enter a valid email address"),
+  name: z.string().trim().min(2, "name").max(100, "nameLong"),
+  email: z.email("email"),
 })
 
 const GoogleIcon = () => (
@@ -29,6 +30,7 @@ const GoogleIcon = () => (
 
 const RegisterForm = () => {
   const router = useRouter()
+  const t = useT().auth
   const [values, setValues] = useState({ name: "", email: "", password: "", confirmPassword: "" })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [serverError, setServerError] = useState<React.ReactNode>(null)
@@ -43,11 +45,11 @@ const RegisterForm = () => {
     const next: Record<string, string> = {}
     const parsed = schema.safeParse({ name: values.name, email: values.email.trim() })
     if (!parsed.success) {
-      for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.message
+      for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= t.errors[issue.message as "name" | "nameLong" | "email"] ?? issue.message
     }
-    const passwordError = getPasswordError(values.password)
-    if (passwordError) next.password = `Password needs: ${passwordError.toLowerCase()}`
-    if (values.confirmPassword !== values.password) next.confirmPassword = "Passwords don't match"
+    const passwordError = getPasswordError(values.password, t.rules)
+    if (passwordError) next.password = passwordError
+    if (values.confirmPassword !== values.password) next.confirmPassword = t.errors.mismatch
     setErrors(next)
     if (Object.keys(next).length || !parsed.success) return
 
@@ -59,9 +61,9 @@ const RegisterForm = () => {
       if (/already exists/i.test(result.message)) {
         setServerError(
           <>
-            An account with this email already exists.{" "}
+            {t.errors.exists}{" "}
             <Link href={`/login?${new URLSearchParams({ email: parsed.data.email })}`} className="font-medium underline underline-offset-4">
-              Log in instead
+              {t.errors.loginInstead}
             </Link>
           </>,
         )
@@ -71,20 +73,20 @@ const RegisterForm = () => {
       return
     }
 
-    toast.success("Account created! Check your email for a verification code.")
+    toast.success(t.register.created)
     router.push(`/verify-email?${new URLSearchParams({ email: parsed.data.email })}`)
   }
 
   return (
     <AuthShell
       icon={UserPlus}
-      title="Create your account"
-      description="Book doctors, consult online and keep your health records in one place. It's free."
+      title={t.register.title}
+      description={t.register.description}
       footer={
         <span>
-          Already have an account?{" "}
+          {t.register.haveAccount}{" "}
           <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
-            Log in
+            {t.register.logIn}
           </Link>
         </span>
       }
@@ -92,16 +94,16 @@ const RegisterForm = () => {
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormInput
           id="register-name"
-          label="Full name"
+          label={t.fields.fullName}
           autoComplete="name"
-          placeholder="Your full name"
+          placeholder={t.fields.yourFullName}
           value={values.name}
           onChange={(e) => set("name")(e.target.value)}
           error={errors.name}
         />
         <FormInput
           id="register-email"
-          label="Email"
+          label={t.fields.email}
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
@@ -112,7 +114,7 @@ const RegisterForm = () => {
         <div className="space-y-2">
           <PasswordField
             id="register-password"
-            label="Password"
+            label={t.fields.password}
             value={values.password}
             onChange={set("password")}
             error={errors.password}
@@ -122,7 +124,7 @@ const RegisterForm = () => {
         </div>
         <PasswordField
           id="register-confirm"
-          label="Confirm password"
+          label={t.fields.confirmPassword}
           value={values.confirmPassword}
           onChange={set("confirmPassword")}
           error={errors.confirmPassword}
@@ -137,11 +139,11 @@ const RegisterForm = () => {
 
         <Button type="submit" className="w-full" size="lg" disabled={isPending}>
           {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {isPending ? "Creating account..." : "Create account"}
+          {isPending ? t.register.pending : t.register.submit}
         </Button>
 
         <p className="text-center text-xs text-muted-foreground">
-          We&apos;ll email you a 6-digit code to verify your address.
+          {t.register.codeNote}
         </p>
       </form>
 
@@ -150,7 +152,7 @@ const RegisterForm = () => {
           <div className="w-full border-t" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-card px-2 text-muted-foreground">Or</span>
+          <span className="bg-card px-2 text-muted-foreground">{t.register.or}</span>
         </div>
       </div>
 
@@ -166,7 +168,7 @@ const RegisterForm = () => {
         }}
       >
         <GoogleIcon />
-        Sign up with Google
+        {t.register.google}
       </Button>
     </AuthShell>
   )

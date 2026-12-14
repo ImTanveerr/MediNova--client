@@ -75,6 +75,16 @@ export const doctorNavItems : NavSection[] = [
 
 export const adminNavItems: NavSection[] = [
     {
+        title: "Insights",
+        items: [
+            {
+                title: "Reports",
+                href: "/admin/dashboard/reports",
+                icon: "BarChart3",
+            },
+        ],
+    },
+    {
         title: "User Management",
         items: [
             {
@@ -144,6 +154,31 @@ export const adminNavItems: NavSection[] = [
             },
         ],
     },
+    {
+        title: "Services",
+        items: [
+            {
+                title: "Health Plans",
+                href: "/admin/dashboard/health-plans",
+                icon: "HeartHandshake",
+            },
+            {
+                title: "Plan Requests",
+                href: "/admin/dashboard/health-plan-requests",
+                icon: "ClipboardCheck",
+            },
+            {
+                title: "Medicines",
+                href: "/admin/dashboard/medicines",
+                icon: "Pill",
+            },
+            {
+                title: "Medicine Orders",
+                href: "/admin/dashboard/medicine-orders",
+                icon: "Package",
+            },
+        ],
+    },
 ];
 
 export const patientNavItems: NavSection[] = [
@@ -184,6 +219,26 @@ export const patientNavItems: NavSection[] = [
                 title: "My Reviews",
                 href: "/dashboard/my-reviews",
                 icon: "Star",
+            },
+        ],
+    },
+    {
+        title: "Services",
+        items: [
+            {
+                title: "Health Plans",
+                href: "/dashboard/health-plans",
+                icon: "HeartHandshake",
+            },
+            {
+                title: "Order Medicine",
+                href: "/dashboard/order-medicine",
+                icon: "Pill",
+            },
+            {
+                title: "Medicine Orders",
+                href: "/dashboard/medicine-orders",
+                icon: "Package",
             },
         ],
     },

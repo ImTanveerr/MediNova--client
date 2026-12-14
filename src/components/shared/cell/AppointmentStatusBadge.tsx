@@ -1,5 +1,8 @@
+"use client";
+
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/I18nProvider";
 
 const APPOINTMENT_STATUS_STYLES: Record<string, string> = {
   SCHEDULED: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200",
@@ -8,19 +11,13 @@ const APPOINTMENT_STATUS_STYLES: Record<string, string> = {
   CANCELED: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
 };
 
-const APPOINTMENT_STATUS_LABELS: Record<string, string> = {
-  SCHEDULED: "Scheduled",
-  INPROGRESS: "In progress",
-  COMPLETED: "Completed",
-  CANCELED: "Canceled",
-};
-
 export const AppointmentStatusBadge = ({ status }: { status?: string | null }) => {
+  const labels = useT().patient.status as Record<string, string>;
   if (!status) return <span className="text-sm text-muted-foreground">-</span>;
 
   return (
     <Badge variant="outline" className={cn("border-transparent", APPOINTMENT_STATUS_STYLES[status])}>
-      {APPOINTMENT_STATUS_LABELS[status] ?? status}
+      {labels[status] ?? status}
     </Badge>
   );
 };
@@ -30,13 +27,8 @@ const PAYMENT_STATUS_STYLES: Record<string, string> = {
   REFUNDED: "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200",
 };
 
-const PAYMENT_STATUS_LABELS: Record<string, string> = {
-  PAID: "Paid",
-  UNPAID: "Unpaid",
-  REFUNDED: "Refunded",
-};
-
 export const PaymentStatusBadge = ({ status }: { status?: string | null }) => {
+  const labels = useT().patient.status as Record<string, string>;
   if (!status) return <span className="text-sm text-muted-foreground">-</span>;
 
   return (
@@ -44,7 +36,7 @@ export const PaymentStatusBadge = ({ status }: { status?: string | null }) => {
       variant="outline"
       className={cn("border-transparent", PAYMENT_STATUS_STYLES[status] ?? "bg-muted text-muted-foreground")}
     >
-      {PAYMENT_STATUS_LABELS[status] ?? status}
+      {labels[status] ?? status}
     </Badge>
   );
 };

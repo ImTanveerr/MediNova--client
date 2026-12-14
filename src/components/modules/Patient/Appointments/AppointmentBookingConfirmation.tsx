@@ -23,6 +23,8 @@ import { AlertCircle, CalendarDays, Clock, CreditCard, Mail, MapPin, Ticket, Wal
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 interface AppointmentBookingConfirmationProps {
   doctorId: string
@@ -59,6 +61,7 @@ const AppointmentBookingConfirmation = ({
   session,
 }: AppointmentBookingConfirmationProps) => {
   const router = useRouter()
+  const c = useT().patient.confirm
 
   const payNowMutation = useMutation({
     mutationFn: bookAppointmentAction,
@@ -72,12 +75,12 @@ const AppointmentBookingConfirmation = ({
     const result = await payNowMutation.mutateAsync({ doctorId, date, startTime })
 
     if (!result.success) {
-      toast.error(result.message || "Failed to book appointment")
+      toast.error(result.message || c.bookFailed)
       return
     }
 
     if (!result.data.paymentUrl) {
-      toast.error("Payment link is unavailable right now")
+      toast.error(c.noPayLink)
       return
     }
 
@@ -88,7 +91,7 @@ const AppointmentBookingConfirmation = ({
     const result = await payLaterMutation.mutateAsync({ doctorId, date, startTime })
 
     if (!result.success) {
-      toast.error(result.message || "Failed to book appointment")
+      toast.error(result.message || c.bookFailed)
       return
     }
 
@@ -100,28 +103,28 @@ const AppointmentBookingConfirmation = ({
     return (
       <Card className="mx-auto max-w-3xl">
         <CardHeader>
-          <CardTitle>{session ? "This session is fully booked" : "This session is no longer available"}</CardTitle>
+          <CardTitle>{session ? c.fullTitle : c.goneTitle}</CardTitle>
           <CardDescription>
             {session
-              ? "Every serial in this session has been taken."
-              : "The doctor may have changed their weekly schedule, or the session has already ended."}
+              ? c.fullBody
+              : c.goneBody}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Alert variant="destructive">
             <AlertCircle className="size-4" />
-            <AlertTitle>Choose another session</AlertTitle>
+            <AlertTitle>{c.chooseAnother}</AlertTitle>
             <AlertDescription>
-              Go back to the doctor details page and pick a different session.
+              {c.goBack}
             </AlertDescription>
           </Alert>
         </CardContent>
         <CardFooter className="gap-3">
           <Button asChild variant="outline">
-            <Link href="/consultation">Back to Consultation</Link>
+            <Link href="/consultation">{c.backToConsultation}</Link>
           </Button>
           <Button asChild>
-            <Link href={`/consultation/doctor/${doctorId}`}>Open Doctor Details</Link>
+            <Link href={`/consultation/doctor/${doctorId}`}>{c.openDoctor}</Link>
           </Button>
         </CardFooter>
       </Card>
@@ -133,11 +136,11 @@ const AppointmentBookingConfirmation = ({
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="space-y-4">
-        <ol className="flex flex-wrap items-center gap-2 text-xs font-medium" aria-label="Booking progress">
+        <ol className="flex flex-wrap items-center gap-2 text-xs font-medium" aria-label={c.progress}>
           {[
-            { label: "Choose session", state: "done" },
-            { label: "Confirm & pay", state: "current" },
-            { label: "Get your serial", state: "todo" },
+            { label: c.stepSession, state: "done" },
+            { label: c.stepPay, state: "current" },
+            { label: c.stepSerial, state: "todo" },
           ].map((step, index, all) => (
             <li key={step.label} className="flex items-center gap-2">
               <span
@@ -158,8 +161,8 @@ const AppointmentBookingConfirmation = ({
           ))}
         </ol>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Confirm your appointment</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Check the details, then choose how you&apos;d like to pay.</p>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{c.title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{c.lead}</p>
         </div>
       </div>
 
@@ -174,44 +177,43 @@ const AppointmentBookingConfirmation = ({
                 </Avatar>
                 <div className="min-w-0">
                   <p className="truncate text-lg font-semibold">{doctorName}</p>
-                  <p className="truncate text-sm text-muted-foreground">{doctorDesignation || "Doctor"}</p>
+                  <p className="truncate text-sm text-muted-foreground">{doctorDesignation || c.doctor}</p>
                   <p className="truncate text-sm text-muted-foreground">{doctorWorkingPlace}</p>
                 </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-2xl bg-primary/5 p-4 ring-1 ring-primary/15">
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-primary"><CalendarDays className="size-3.5" /> Date</p>
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-primary"><CalendarDays className="size-3.5" /> {c.date}</p>
                   <p className="mt-1 text-lg font-semibold">{formatDateKey(session.date, { weekday: "long", day: "numeric", month: "short", year: "numeric" })}</p>
                 </div>
                 <div className="rounded-2xl bg-primary/5 p-4 ring-1 ring-primary/15">
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-primary"><Clock className="size-3.5" /> Doctor&apos;s session</p>
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-primary"><Clock className="size-3.5" /> {c.session}</p>
                   <p className="mt-1 text-lg font-semibold">{formatClockRange(session.startTime, session.endTime)}</p>
                 </div>
                 <div className="rounded-2xl bg-primary/5 p-4 ring-1 ring-primary/15">
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-primary"><Ticket className="size-3.5" /> Your serial (expected)</p>
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-primary"><Ticket className="size-3.5" /> {c.serial}</p>
                   <p className="mt-1 text-lg font-semibold">
                     #{session.nextSerial} <span className="text-muted-foreground">· {formatClinicTime(session.nextExpectedTime)}</span>
                   </p>
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">
-                {session.available} of {session.capacity} serials left, {session.slotDurationMinutes} minutes each. Your serial is confirmed when you book;
-                if someone books first you get the next free one.
+                {fmt(c.left, { available: session.available, capacity: session.capacity, minutes: session.slotDurationMinutes })}
               </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">What happens next</CardTitle>
+              <CardTitle className="text-base">{c.nextTitle}</CardTitle>
             </CardHeader>
             <CardContent>
               <ol className="space-y-4">
                 {[
-                  { icon: Ticket, title: "You get a serial number", text: "Serials go in booking order; each one has its own expected time in the session." },
-                  { icon: Mail, title: "We email it to you", text: "Pay later: right away. Pay now: as soon as payment is confirmed." },
-                  { icon: MapPin, title: "Arrive at your time — no waiting room", text: "Come to the clinic a few minutes before your expected time; the doctor sees patients in serial order." },
+                  { icon: Ticket, title: c.n1Title, text: c.n1 },
+                  { icon: Mail, title: c.n2Title, text: c.n2 },
+                  { icon: MapPin, title: c.n3Title, text: c.n3 },
                 ].map(({ icon: Icon, title, text }) => (
                   <li key={title} className="flex gap-3">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="size-4" /></span>
@@ -228,29 +230,29 @@ const AppointmentBookingConfirmation = ({
 
         <Card className="h-fit lg:sticky lg:top-6">
           <CardHeader>
-            <CardTitle className="text-base">Payment</CardTitle>
-            <CardDescription>Secure checkout by Stripe.</CardDescription>
+            <CardTitle className="text-base">{c.payment}</CardTitle>
+            <CardDescription>{c.secure}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex items-baseline justify-between rounded-2xl bg-muted/50 p-4">
-              <span className="text-sm text-muted-foreground">Consultation fee</span>
+              <span className="text-sm text-muted-foreground">{c.fee}</span>
               <span className="text-2xl font-bold">{formatCurrency(appointmentFee)}</span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Unpaid bookings keep their serial until the expected time; they&apos;re cancelled automatically if still unpaid by then.
+              {c.unpaidNote}
             </p>
           </CardContent>
           <CardFooter className="flex-col gap-2">
             <Button type="button" size="lg" className="w-full" onClick={() => void handlePayNow()} disabled={busy}>
               <CreditCard className="size-4" />
-              {payNowMutation.isPending ? "Opening checkout..." : "Confirm & pay now"}
+              {payNowMutation.isPending ? c.opening : c.payNow}
             </Button>
             <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => void handlePayLater()} disabled={busy}>
               <Wallet className="size-4" />
-              {payLaterMutation.isPending ? "Booking..." : "Book now, pay later"}
+              {payLaterMutation.isPending ? c.booking : c.payLater}
             </Button>
             <Button asChild variant="ghost" size="sm" className="w-full text-muted-foreground">
-              <Link href={`/consultation/doctor/${doctorId}`}>Choose a different time</Link>
+              <Link href={`/consultation/doctor/${doctorId}`}>{c.differentTime}</Link>
             </Button>
           </CardFooter>
         </Card>

@@ -9,6 +9,7 @@ import { LogIn, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
+import { useT } from "@/i18n/I18nProvider";
 import AuthShell from "./AuthShell";
 import { PasswordField } from "./PasswordField";
 
@@ -17,7 +18,7 @@ interface LoginFormProps {
     defaultEmail ?: string;
 }
 
-const emailSchema = z.email("Enter a valid email address");
+const emailSchema = z.email();
 
 const subscribeNoop = () => () => {};
 
@@ -31,6 +32,7 @@ const GoogleIcon = () => (
 );
 
 const LoginForm = ({ redirectPath, defaultEmail = "" }: LoginFormProps) => {
+    const t = useT().auth;
     const [email, setEmail] = useState(defaultEmail);
     const [password, setPassword] = useState("");
     const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
@@ -62,8 +64,8 @@ const LoginForm = ({ redirectPath, defaultEmail = "" }: LoginFormProps) => {
 
         const nextErrors: typeof errors = {};
         const parsedEmail = emailSchema.safeParse(email.trim());
-        if (!parsedEmail.success) nextErrors.email = parsedEmail.error.issues[0]?.message;
-        if (!password) nextErrors.password = "Enter your password";
+        if (!parsedEmail.success) nextErrors.email = t.errors.email;
+        if (!password) nextErrors.password = t.errors.password;
         setErrors(nextErrors);
         if (Object.keys(nextErrors).length) return;
 
@@ -79,7 +81,7 @@ const LoginForm = ({ redirectPath, defaultEmail = "" }: LoginFormProps) => {
             // session cookies straight away. The button stays in its loading state until then.
             window.location.assign(result.redirectTo);
         } catch {
-            setServerError("Something went wrong while logging in. Please try again.");
+            setServerError(t.errors.loginFailed);
             setIsPending(false);
         }
     };
@@ -87,17 +89,17 @@ const LoginForm = ({ redirectPath, defaultEmail = "" }: LoginFormProps) => {
   return (
     <AuthShell
       icon={LogIn}
-      title="Welcome back"
+      title={t.login.title}
       description={
         safeRedirect
-          ? "Please log in to continue to that page."
-          : "Log in to book appointments and manage your health."
+          ? t.login.continueTo
+          : t.login.description
       }
       footer={
         <span>
-          Don&apos;t have an account?{" "}
+          {t.login.noAccount}{" "}
           <Link href="/register" className="font-medium text-primary underline-offset-4 hover:underline">
-            Create one free
+            {t.login.createOne}
           </Link>
         </span>
       }
@@ -106,7 +108,7 @@ const LoginForm = ({ redirectPath, defaultEmail = "" }: LoginFormProps) => {
         <FormInput
           id="login-email"
           name=""
-          label="Email"
+          label={t.fields.email}
           type="email"
           autoComplete="email"
           inputMode="email"
@@ -120,19 +122,19 @@ const LoginForm = ({ redirectPath, defaultEmail = "" }: LoginFormProps) => {
         <div className="space-y-1.5">
           <PasswordField
             id="login-password"
-            label="Password"
+            label={t.fields.password}
             value={password}
             onChange={setPassword}
             error={errors.password}
             autoComplete="current-password"
-            placeholder="Your password"
+            placeholder={t.fields.yourPassword}
           />
           <div className="text-right">
             <Link
               href={email.trim() ? `/forgot-password?${new URLSearchParams({ email: email.trim() })}` : "/forgot-password"}
               className="text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
-              Forgot password?
+              {t.login.forgot}
             </Link>
           </div>
         </div>
@@ -145,7 +147,7 @@ const LoginForm = ({ redirectPath, defaultEmail = "" }: LoginFormProps) => {
 
         <Button type="submit" className="w-full" size="lg" disabled={!isReady || isPending || isGooglePending}>
           {(isPending || !isReady) && <Loader2 className="h-4 w-4 animate-spin" />}
-          {!isReady ? "Loading..." : isPending ? "Logging in..." : "Log in"}
+          {!isReady ? t.login.loading : isPending ? t.login.pending : t.login.submit}
         </Button>
       </form>
 
@@ -154,7 +156,7 @@ const LoginForm = ({ redirectPath, defaultEmail = "" }: LoginFormProps) => {
           <div className="w-full border-t" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
+          <span className="bg-card px-2 text-muted-foreground">{t.login.or}</span>
         </div>
       </div>
 
@@ -171,7 +173,7 @@ const LoginForm = ({ redirectPath, defaultEmail = "" }: LoginFormProps) => {
         }}
       >
         {isGooglePending ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
-        Continue with Google
+        {t.login.google}
       </Button>
     </AuthShell>
   );

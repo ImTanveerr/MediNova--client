@@ -4,7 +4,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { turnOffPush } from "@/lib/browserPush"
 import { logoutAction } from "@/services/auth.services"
+import { useT } from "@/i18n/I18nProvider"
 import { UserInfo } from "@/types/user.types"
 import { useQueryClient } from "@tanstack/react-query"
 import { Key, Loader2, LogOut, User } from "lucide-react"
@@ -18,6 +20,7 @@ interface UserDropdownProps{
 
 const UserDropdown = ({ userInfo }: UserDropdownProps) => {
   const queryClient = useQueryClient()
+  const a = useT().shell.account
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
   const handleLogout = async (event: Event) => {
@@ -27,9 +30,12 @@ const UserDropdown = ({ userInfo }: UserDropdownProps) => {
     setIsLoggingOut(true)
 
     try {
+      // Stop this device's alerts first (while still logged in), so whoever uses it next
+      // doesn't receive this person's medical notifications.
+      await turnOffPush().catch(() => undefined)
       await logoutAction()
     } catch {
-      toast.error("Couldn't reach the server, but you've been signed out on this device.")
+      toast.error(a.offlineLogout)
     }
 
     // Drop cached data from this user's session, then do a full page load so no
@@ -41,7 +47,7 @@ const UserDropdown = ({ userInfo }: UserDropdownProps) => {
   return (
     <DropdownMenu>
         <DropdownMenuTrigger asChild>
-            <Button variant={"ghost"} size={"icon"} className="rounded-full p-0" aria-label="Account menu">
+            <Button variant={"ghost"} size={"icon"} className="rounded-full p-0" aria-label={a.menu}>
                 <Avatar className="h-9 w-9 ring-2 ring-border">
                     <AvatarImage src={userInfo.image ?? undefined} alt="" className="object-cover" />
                     <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
@@ -75,14 +81,14 @@ const UserDropdown = ({ userInfo }: UserDropdownProps) => {
             <DropdownMenuItem asChild className="cursor-pointer">
                 <Link href={"/my-profile"}>
                     <User className="mr-2 h-4 w-4"/>
-                    My Profile
+                    {a.profile}
                 </Link>
             </DropdownMenuItem>
 
             <DropdownMenuItem asChild className="cursor-pointer">
                 <Link href={"/change-password"}>
                     <Key className="mr-2 h-4 w-4"/>
-                    Change Password
+                    {a.changePassword}
                 </Link>
             </DropdownMenuItem>
 
@@ -95,7 +101,7 @@ const UserDropdown = ({ userInfo }: UserDropdownProps) => {
                 className="cursor-pointer text-red-600 focus:text-red-600"
             >
                 {isLoggingOut ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <LogOut className="mr-2 h-4 w-4"/>}
-                {isLoggingOut ? "Logging out..." : "Logout"}
+                {isLoggingOut ? a.loggingOut : a.logout}
             </DropdownMenuItem>
         </DropdownMenuContent>
     </DropdownMenu>

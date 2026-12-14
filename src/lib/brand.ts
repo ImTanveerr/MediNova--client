@@ -1,8 +1,10 @@
 /** Single source of truth for the product name — change it here and it updates everywhere. */
 export const BRAND = {
-  name: "Queueless",
-  tagline: "Skip the waiting room",
+  name: "MediNova",
+  tagline: "Complete hospital care, connected",
   description:
-    "Book trusted doctors in minutes, get a serial number and expected time for your clinic visit, and keep your prescriptions and health records in one place.",
-  supportEmail: "support@queueless.app",
+    "A complete hospital in one place: specialist doctors, diagnostics, pharmacy, health plans, live patient queues and digital health records, for patients, doctors and hospital staff.",
+  supportEmail: "support@medinova.app",
+  /** Placeholder until the hospital's real hotline is known (shown in the footer and homepage). */
+  phone: "+880 1700-000000",
 } as const

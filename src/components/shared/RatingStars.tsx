@@ -21,7 +21,7 @@ const RatingStars = ({ value, onChange, size = "sm" }: RatingStarsProps) => {
           <Star
             className={cn(
               iconClass,
-              filled ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40",
+              filled ? "fill-rating text-rating" : "text-muted-foreground/40",
             )}
           />
         );

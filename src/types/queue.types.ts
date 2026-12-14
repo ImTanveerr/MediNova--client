@@ -6,10 +6,14 @@ export interface IQueueSession {
   nowServing: number | null
   /** Highest serial already seen. */
   lastCompleted: number | null
-  /** Serials still waiting, in order. */
+  /** Serials still waiting, in order (patients marked absent are left out). */
   waiting: number[]
+  /** Serials the doctor called who weren't there; they can still be seen if they turn up. */
+  missed: number[]
   completedCount: number
   total: number
+  /** How far behind schedule the session is, in minutes (0 = on time). */
+  delayMinutes: number
 }
 
 export interface IQueueSnapshot {

@@ -30,6 +30,8 @@ const LiveQueueBoard = ({ doctorId, initial }: { doctorId: string; initial: IQue
   const session = data.current
   const upNext = session?.waiting.slice(0, 6) ?? []
   const serving = session?.nowServing ?? null
+  const missed = session?.missed ?? []
+  const delay = session?.waiting.length ? session.delayMinutes ?? 0 : 0
 
   return (
     <main id="main-content" className="flex min-h-dvh flex-col bg-slate-950 text-white">
@@ -73,6 +75,11 @@ const LiveQueueBoard = ({ doctorId, initial }: { doctorId: string; initial: IQue
                     ? "Everyone in this session has been seen"
                     : "No one is waiting"}
             </p>
+            {delay > 0 && (
+              <p className="mt-6 rounded-full bg-slate-950/25 px-5 py-2 text-base font-medium text-white sm:text-lg">
+                Running about {delay} min behind schedule
+              </p>
+            )}
           </section>
 
           <section className="flex flex-col gap-6">
@@ -96,6 +103,14 @@ const LiveQueueBoard = ({ doctorId, initial }: { doctorId: string; initial: IQue
                 <p className="mt-4 text-lg text-slate-400">Nobody else is waiting.</p>
               )}
             </div>
+
+            {missed.length > 0 && (
+              <div className="rounded-[2rem] bg-orange-500/10 p-6 ring-1 ring-orange-400/30">
+                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-orange-200">Missed their turn</h2>
+                <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-orange-100">{missed.map(pad).join("  ")}</p>
+                <p className="mt-2 text-sm text-orange-100/90">If this is you, please tell the reception.</p>
+              </div>
+            )}
 
             <dl className="grid grid-cols-3 gap-3">
               {[

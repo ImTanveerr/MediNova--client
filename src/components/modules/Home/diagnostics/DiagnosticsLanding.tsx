@@ -1,81 +1,51 @@
 import { type IPublicDiagnosticTest } from "@/types/diagnostic.types"
 import { ClipboardList, CreditCard, Droplets, FileHeart, FlaskConical, Info, Moon, ScanLine, Stethoscope, Ticket } from "lucide-react"
 import TestCatalog from "./TestCatalog"
-
-const STEPS = [
-  {
-    icon: Stethoscope,
-    title: "Your doctor orders tests",
-    text: "During your visit, the doctor adds the tests you need to your prescription — with notes on anything special.",
-  },
-  {
-    icon: CreditCard,
-    title: "Pay in one go",
-    text: "All tests from a prescription appear together in your dashboard. Pay online by card, or pay at the lab.",
-  },
-  {
-    icon: Ticket,
-    title: "Visit the lab",
-    text: "Follow the preparation notes, show your prescription at the lab and give your samples.",
-  },
-  {
-    icon: FileHeart,
-    title: "Get your reports online",
-    text: "You're notified when your sample is collected and when each report is ready. Open it from your dashboard; your doctor sees it at the follow-up.",
-  },
-]
-
-const TIPS = [
-  { icon: Moon, title: "Fasting tests", text: "Sugar and lipid tests need 8–12 hours without food. Plain water is fine. Book an early slot." },
-  { icon: Droplets, title: "Urine samples", text: "Collect the first urine of the morning in the clean container from the lab." },
-  { icon: ScanLine, title: "Ultrasound", text: "Drink water and don't empty your bladder for an hour before an abdominal scan." },
-  { icon: ClipboardList, title: "Bring your list", text: "Bring your prescription and a list of the medicines you take — some affect results." },
-]
-
-const FAQ = [
-  {
-    q: "Do I need a prescription?",
-    a: "Yes. Tests are ordered by your doctor during a visit, so the results go back to someone who can act on them. Book a doctor first if you don't have one.",
-  },
-  {
-    q: "Where do I see the tests I've been prescribed?",
-    a: "Sign in and open Dashboard → Diagnostic Tests. Each prescription shows its tests, the total, whether it's paid, each test's progress and its report.",
-  },
-  {
-    q: "Can I pay at the lab instead of online?",
-    a: "Yes. Pay in cash at the lab counter and you'll get the same invoice by email. Paying online beforehand just means one less queue on the day.",
-  },
-  {
-    q: "Are the prices on this page final?",
-    a: "Yes, these are the clinic's current prices. You pay the price shown when your doctor prescribes the test, even if the list changes later.",
-  },
-  {
-    q: "Can I get a refund?",
-    a: "If your tests are cancelled before they're done, the clinic can refund the full amount: back to your card for online payments, or in cash at the counter.",
-  },
-]
+import { getT } from "@/i18n/server"
+import { ui } from "@/lib/theme"
 
 /** `tests` is the live price list; null when it couldn't be loaded. */
-const DiagnosticsLanding = ({ tests }: { tests: IPublicDiagnosticTest[] | null }) => (
+const DiagnosticsLanding = async ({ tests }: { tests: IPublicDiagnosticTest[] | null }) => {
+  const d = (await getT()).diagnostics
+  const steps = [
+    { icon: Stethoscope, title: d.s1Title, text: d.s1 },
+    { icon: CreditCard, title: d.s2Title, text: d.s2 },
+    { icon: Ticket, title: d.s3Title, text: d.s3 },
+    { icon: FileHeart, title: d.s4Title, text: d.s4 },
+  ]
+  const tips = [
+    { icon: Moon, title: d.t1Title, text: d.t1 },
+    { icon: Droplets, title: d.t2Title, text: d.t2 },
+    { icon: ScanLine, title: d.t3Title, text: d.t3 },
+    { icon: ClipboardList, title: d.t4Title, text: d.t4 },
+  ]
+  const faq = [
+    { q: d.q1, a: d.a1 },
+    { q: d.q2, a: d.a2 },
+    { q: d.q3, a: d.a3 },
+    { q: d.q4, a: d.a4 },
+    { q: d.q5, a: d.a5 },
+  ]
+  return (
   <>
     {/* How it works */}
-    <section className="bg-white px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-24" aria-labelledby="dx-steps">
+    <section className={ui.section.surface} aria-labelledby="dx-steps">
       <div className="mx-auto max-w-6xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-teal-700">Diagnostics · How it works</p>
-        <h1 id="dx-steps" className="mt-3 max-w-2xl text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-          Lab tests, from prescription to report
+        <p className={ui.eyebrow}>{d.eyebrow}</p>
+        <h1 id="dx-steps" className="mt-3 max-w-2xl text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+          {d.title}
         </h1>
         <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map(({ icon: Icon, title, text }, i) => (
-            <li key={title} className="relative overflow-hidden rounded-3xl bg-slate-50 p-6 ring-1 ring-slate-200">
-              <span className="pointer-events-none absolute -right-1 -top-5 font-mono text-[6rem] font-bold leading-none text-slate-200/70" aria-hidden="true">
+          {steps.map(({ icon: Icon, title, text }, i) => (
+            <li key={title} className="relative overflow-hidden rounded-3xl bg-muted p-6 ring-1 ring-border">
+              <span className="pointer-events-none absolute -right-1 -top-5 font-mono text-[6rem] font-bold leading-none text-muted" aria-hidden="true">
                 {i + 1}
               </span>
-              <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-600 text-white">
+              <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
                 <Icon className="h-5 w-5" />
               </span>
-              <h2 className="relative mt-5 font-semibold text-slate-900">{title}</h2>
-              <p className="relative mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
+              <h2 className="relative mt-5 font-semibold text-ink">{title}</h2>
+              <p className="relative mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
             </li>
           ))}
         </ol>
@@ -83,28 +53,28 @@ const DiagnosticsLanding = ({ tests }: { tests: IPublicDiagnosticTest[] | null }
     </section>
 
     {/* Catalog */}
-    <section id="tests" className="scroll-mt-20 bg-teal-50/60 px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-24" aria-labelledby="dx-catalog">
+    <section id="tests" className="scroll-mt-20 bg-accent/60 px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-24" aria-labelledby="dx-catalog">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-xl">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-teal-700">Tests &amp; scans</p>
-            <h2 id="dx-catalog" className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">What we test</h2>
+            <p className={ui.eyebrow}>{d.catalogEyebrow}</p>
+            <h2 id="dx-catalog" className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{d.catalogTitle}</h2>
           </div>
-          <p className="inline-flex max-w-sm items-start gap-2 rounded-2xl bg-white px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
-            Current prices in Bangladeshi taka. Tests are ordered by your doctor; the price is fixed when they&apos;re prescribed.
+          <p className="inline-flex max-w-sm items-start gap-2 rounded-2xl bg-card px-4 py-3 text-sm text-muted-foreground ring-1 ring-border">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            {d.priceNote}
           </p>
         </div>
         {tests && tests.length > 0 ? (
           <TestCatalog tests={tests} />
         ) : (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-            <FlaskConical className="mx-auto h-8 w-8 text-teal-600" />
-            <p className="mt-3 font-medium text-slate-900">
-              {tests ? "The test list is being prepared." : "The price list couldn't be loaded right now."}
+          <div className="rounded-3xl border border-dashed border-border bg-card px-6 py-14 text-center">
+            <FlaskConical className="mx-auto h-8 w-8 text-primary" />
+            <p className="mt-3 font-medium text-ink">
+              {tests ? d.preparing : d.loadFailed}
             </p>
-            <p className="mt-1 text-sm text-slate-500">
-              {tests ? "Check back soon, or ask your doctor which tests you need." : "Please refresh the page in a moment."}
+            <p className="mt-1 text-sm text-muted-foreground">
+              {tests ? d.preparingHint : d.loadFailedHint}
             </p>
           </div>
         )}
@@ -112,32 +82,32 @@ const DiagnosticsLanding = ({ tests }: { tests: IPublicDiagnosticTest[] | null }
     </section>
 
     {/* Preparation + FAQ */}
-    <section className="bg-white px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-24" aria-labelledby="dx-prep">
+    <section className={ui.section.surface} aria-labelledby="dx-prep">
       <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-teal-700">Before you go</p>
-          <h2 id="dx-prep" className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Get it right the first time</h2>
+          <p className={ui.eyebrow}>{d.prepEyebrow}</p>
+          <h2 id="dx-prep" className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{d.prepTitle}</h2>
           <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-            {TIPS.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="rounded-3xl bg-slate-50 p-5 ring-1 ring-slate-200">
-                <Icon className="h-5 w-5 text-teal-600" />
-                <h3 className="mt-3 font-semibold text-slate-900">{title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{text}</p>
+            {tips.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="rounded-3xl bg-muted p-5 ring-1 ring-border">
+                <Icon className="h-5 w-5 text-primary" />
+                <h3 className="mt-3 font-semibold text-ink">{title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{text}</p>
               </li>
             ))}
           </ul>
         </div>
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-teal-700">Questions</p>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Good to know</h2>
-          <div className="mt-8 divide-y divide-slate-200 rounded-3xl bg-white ring-1 ring-slate-200">
-            {FAQ.map(({ q, a }) => (
+          <p className={ui.eyebrow}>{d.faqEyebrow}</p>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{d.faqTitle}</h2>
+          <div className="mt-8 divide-y divide-border rounded-3xl bg-card ring-1 ring-border">
+            {faq.map(({ q, a }) => (
               <details key={q} className="group px-5 py-4 sm:px-6 [&_summary::-webkit-details-marker]:hidden">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-slate-900">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-ink">
                   {q}
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-transform group-open:rotate-45">+</span>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-transform group-open:rotate-45">+</span>
                 </summary>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{a}</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{a}</p>
               </details>
             ))}
           </div>
@@ -146,6 +116,7 @@ const DiagnosticsLanding = ({ tests }: { tests: IPublicDiagnosticTest[] | null }
     </section>
 
   </>
-)
+  )
+}
 
 export default DiagnosticsLanding

@@ -13,12 +13,12 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useNow } from "@/hooks/useNow"
 import { clinicDateKey, formatClinicTime } from "@/lib/clinicTime"
 import { cn } from "@/lib/utils"
-import { changeAppointmentStatusAction, getMyAppointments } from "@/services/appointment.services"
+import { changeAppointmentStatusAction, getMyAppointments, setNoShowAction } from "@/services/appointment.services"
 import { getMyPrescriptions } from "@/services/medical.services"
 import { type IAppointment } from "@/types/appointment.types"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { addDays, format, parseISO } from "date-fns"
-import { CheckCircle2, ChevronLeft, ChevronRight, FilePlus2, Loader2, Mail, MonitorPlay, Phone, Play, XCircle } from "lucide-react"
+import { CheckCircle2, ChevronLeft, ChevronRight, FilePlus2, Loader2, Mail, MonitorPlay, Phone, Play, Undo2, UserX, XCircle } from "lucide-react"
 import Link from "next/link"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
@@ -83,14 +83,17 @@ const DoctorPatientQueue = () => {
   )
 
   const active = dayAppointments.filter((a) => a.status !== "CANCELED")
+  const isAbsent = (a: IAppointment) => a.status === "SCHEDULED" && !!a.noShowAt
+  const absentCount = active.filter(isAbsent).length
   const summary = {
-    waiting: active.filter((a) => a.status === "SCHEDULED").length,
+    waiting: active.filter((a) => a.status === "SCHEDULED" && !a.noShowAt).length,
     inProgress: active.filter((a) => a.status === "INPROGRESS").length,
     completed: active.filter((a) => a.status === "COMPLETED").length,
     cancelled: dayAppointments.length - active.length,
   }
   const current = active.find((a) => a.status === "INPROGRESS")
-  const next = active.find((a) => a.status === "SCHEDULED")
+  // Patients marked absent are skipped: the next one is the first who is still waiting.
+  const next = active.find((a) => a.status === "SCHEDULED" && !a.noShowAt)
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) => changeAppointmentStatusAction(id, status),
@@ -102,6 +105,18 @@ const DoctorPatientQueue = () => {
       toast.success(variables.status === "INPROGRESS" ? "Consultation started" : "Consultation completed")
       void queryClient.invalidateQueries({ queryKey: ["appointments"] })
       void queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] })
+    },
+  })
+
+  const noShowMutation = useMutation({
+    mutationFn: ({ id, noShow }: { id: string; noShow: boolean }) => setNoShowAction(id, noShow),
+    onSuccess: (result, variables) => {
+      if (!result.success) {
+        toast.error(result.message)
+        return
+      }
+      toast.success(variables.noShow ? "Marked as not here. The queue moves on." : "Back in the queue")
+      void queryClient.invalidateQueries({ queryKey: ["appointments"] })
     },
   })
 
@@ -184,7 +199,7 @@ const DoctorPatientQueue = () => {
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
-              { label: "Waiting", value: summary.waiting, tone: "text-blue-600 dark:text-blue-400" },
+              { label: absentCount ? `Waiting (+${absentCount} absent)` : "Waiting", value: summary.waiting, tone: "text-blue-600 dark:text-blue-400" },
               { label: "In consultation", value: summary.inProgress, tone: "text-amber-600 dark:text-amber-400" },
               { label: "Completed", value: summary.completed, tone: "text-emerald-600 dark:text-emerald-400" },
               { label: "Cancelled", value: summary.cancelled, tone: "text-muted-foreground" },
@@ -229,14 +244,19 @@ const DoctorPatientQueue = () => {
                 const startsSession = index === 0 || dayAppointments[index - 1].sessionStart !== a.sessionStart
                 const isNext = a.id === next?.id
                 const isCancelled = a.status === "CANCELED"
-                const busy = statusMutation.isPending && statusMutation.variables?.id === a.id
+                const busy =
+                  (statusMutation.isPending && statusMutation.variables?.id === a.id) ||
+                  (noShowMutation.isPending && noShowMutation.variables?.id === a.id)
+                const absent = isAbsent(a)
+                // "Not here" only makes sense once the session has started.
+                const sessionStarted = !!now && ms(a.sessionStart) <= now
 
                 return (
                   <li key={a.id}>
                     {startsSession && (
                       <p className="mb-2 mt-4 text-sm font-semibold text-muted-foreground first:mt-0">Session {sessionLabel(a)}</p>
                     )}
-                    <Card className={cn("py-4", isNext && "ring-2 ring-primary/40", isCancelled && "opacity-60")}>
+                    <Card className={cn("py-4", isNext && "ring-2 ring-primary/40", (isCancelled || absent) && "opacity-60")}>
                       <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 sm:px-6">
                         <div className="flex shrink-0 items-center gap-3">
                           <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -245,7 +265,13 @@ const DoctorPatientQueue = () => {
                           </div>
                           <div className="w-24">
                             <p className="text-lg font-semibold tabular-nums">{formatClinicTime(a.expectedTime)}</p>
-                            <p className="text-xs text-muted-foreground">expected</p>
+                            <p className="text-xs text-muted-foreground">
+                              {a.completedAt && a.startedAt
+                                ? `seen ${formatClinicTime(a.startedAt)}–${formatClinicTime(a.completedAt)}`
+                                : a.startedAt
+                                  ? `started ${formatClinicTime(a.startedAt)}`
+                                  : "expected"}
+                            </p>
                           </div>
                         </div>
 
@@ -272,7 +298,13 @@ const DoctorPatientQueue = () => {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <AppointmentStatusBadge status={a.status} />
+                          {absent ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800 dark:bg-orange-950 dark:text-orange-200">
+                              <UserX className="h-3 w-3" aria-hidden="true" /> Not here
+                            </span>
+                          ) : (
+                            <AppointmentStatusBadge status={a.status} />
+                          )}
                           <PaymentStatusBadge status={a.paymentStatus} />
                         </div>
 
@@ -282,6 +314,23 @@ const DoctorPatientQueue = () => {
                               <Button size="sm" disabled={busy} onClick={() => statusMutation.mutate({ id: a.id, status: "INPROGRESS" })}>
                                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Start
                               </Button>
+                              {absent ? (
+                                <Button size="sm" variant="outline" disabled={busy} onClick={() => noShowMutation.mutate({ id: a.id, noShow: false })}>
+                                  <Undo2 className="h-4 w-4" /> They&apos;re here
+                                </Button>
+                              ) : (
+                                sessionStarted && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={busy}
+                                    onClick={() => noShowMutation.mutate({ id: a.id, noShow: true })}
+                                    title="Called, but the patient isn't here. They stay on the list and you can still start them if they arrive."
+                                  >
+                                    <UserX className="h-4 w-4" /> Not here
+                                  </Button>
+                                )
+                              )}
                               <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setCancelling(a)}>
                                 <XCircle className="h-4 w-4" /> Cancel
                               </Button>

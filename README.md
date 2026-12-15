@@ -41,8 +41,11 @@ The project is split into two apps that run side by side:
 - Live position on today's appointments ("Now serving #05 · 2 ahead of you"), and an "almost your turn" alert in the app and, if the backend has texting set up, by SMS or WhatsApp.
 - Diagnostics: see prescribed tests with prices and lab status, pay online, open reports.
 - Health Plans: browse checkup bundles (tests plus a doctor's review at one price) and send a request; the clinic calls back to fix a date and the patient pays at the clinic.
+- Family members: add children, parents or others (up to 10) under one account, then pick who each visit is for. Their prescriptions show and print with their own name, age and details.
+- Reschedule: move an upcoming visit to another of the doctor's sessions instead of cancelling, up to 2 times and until 1 hour before the expected time. A visit marked as missed can't be moved.
+- Lab results: when the lab enters a test's values, the patient sees each one next to its normal range, with values outside the range flagged.
 - Medicine: search the pharmacy price list, add to a cart, and order for cash on delivery. Prescription-only medicines need one of the patient's prescriptions attached. Orders can be tracked and cancelled until they're sent out.
-- Language: an English / বাংলা switch in the top bar (saved in a `NEXT_LOCALE` cookie). The public pages, sign-in pages, dashboard menus, notifications and the patient's booking, appointments and payment screens are translated. The other dashboard pages, data from the database and emails stay in English for now. Texts live in `src/i18n/messages/`, one file per area with English and Bangla side by side; TypeScript fails the build if a Bangla text is missing.
+- Language: an English / বাংলা switch in the top bar (saved in a `NEXT_LOCALE` cookie). Every page is translated: the public site, sign-in pages, and the patient, doctor and admin dashboards. Still in English: form error messages, messages that come from the backend, emails and PDFs, and data typed into the database (names, test names). Texts live in `src/i18n/messages/`, one file per area with English and Bangla side by side; TypeScript fails the build if a Bangla text is missing.
 
 **Doctors**
 - Weekly schedule editor (sessions inside the clinic's office hours).
@@ -50,6 +53,7 @@ The project is split into two apps that run side by side:
 - Dashboard with today's queue, ratings and booking trends.
 - Waiting-room screen (`/queue/<doctorId>`, opened from Patient Queue): a full-screen, live "now serving / next in line" board for a TV or tablet. Public, shows serial numbers only.
 - No-shows: on Patient Queue the doctor can mark a called patient "Not here". They're skipped (shown as "missed" on the waiting-room screen) and can still be started if they arrive. Real start and finish times are recorded, and when a session runs late, patients see a corrected estimate.
+- Reviews: a rating breakdown (how many 5★, 4★, …) and a public reply to each review, shown on the doctor's profile.
 - Browser alerts: "Alerts on this device" in the notification bell sends notifications as browser push, even with the tab closed. The site can be installed as an app (on iPhone, add it to the Home Screen to get alerts). Logging out turns alerts off on that device. Needs the backend's VAPID keys.
 
 **Admins / super admin**
@@ -59,6 +63,8 @@ The project is split into two apps that run side by side:
 - Moderate prescriptions and reviews.
 - Reports: bookings, completed visits, no-show rate, real average wait and consultation time, on-time rate, net revenue by month (consultations, diagnostics, medicine, refunds), busiest weekdays and a per-doctor table, for any date range up to a year. Appointments and payments can be downloaded as CSV.
 - Health Plans and Plan Requests: create and edit plans from catalog tests, then work through patients' requests (contacted, scheduled, completed, cancelled) with a note the patient sees.
+- Lab: enter test results value by value (with units and normal ranges) as well as uploading the report file.
+- NGO Requests: partnership and sponsored-care requests sent from the public NGOs page, with a status and an internal note.
 - Medicines and Medicine Orders: keep the price list (hide or delete items), then confirm, send out and mark orders delivered, or cancel with a reason. Patients are notified at every step.
 
 ---
@@ -158,8 +164,9 @@ Create `.env.local` in the frontend root:
 # Where the backend API lives (note the /api/v1 suffix)
 NEXT_PUBLIC_API_BASE_URL=http://localhost:5000/api/v1
 
-# Must be EXACTLY the same value as ACCESS_TOKEN_SECRET in the backend .env
-JWT_ACCESS_SECRET=
+# Public key for checking login tokens: the ACCESS_TOKEN_PUBLIC_KEY line printed by
+# `pnpm keys:access` in the backend (one line, in double quotes)
+ACCESS_TOKEN_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----"
 ```
 
 Start it:
@@ -195,7 +202,7 @@ For card payments use Stripe's test card `4242 4242 4242 4242`, any future expir
 | `DATABASE_URL` | `postgresql://user:pass@localhost:5432/medinova` | PostgreSQL connection string. |
 | `BETTER_AUTH_SECRET` | long random string | Signs Better Auth sessions. |
 | `BETTER_AUTH_URL` | `http://localhost:5000` | Public URL of the backend (no `/api/v1`). |
-| `ACCESS_TOKEN_SECRET` | long random string | Signs access tokens. **Copy the same value into the frontend's `JWT_ACCESS_SECRET`.** |
+| `ACCESS_TOKEN_PRIVATE_KEY` | PEM key on one line | Signs access tokens (ES256). Create it with `pnpm keys:access`, which also prints the matching public key for the frontend. Never share it. |
 | `REFRESH_TOKEN_SECRET` | long random string | Signs refresh tokens. |
 | `ACCESS_TOKEN_EXPIRES_IN` | `1d` | Access token lifetime. |
 | `REFRESH_TOKEN_EXPIRES_IN` | `7d` | Refresh token lifetime. |
@@ -225,7 +232,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 | Variable | Example | What it's for |
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:5000/api/v1` | Base URL for every API call. |
-| `JWT_ACCESS_SECRET` | same as backend `ACCESS_TOKEN_SECRET` | Lets the frontend check the login cookie to protect dashboard routes. |
+| `ACCESS_TOKEN_PUBLIC_KEY` | public key from `pnpm keys:access` | Lets the frontend check the login cookie to protect dashboard routes. It can only check tokens, not create them. |
 
 > Never commit `.env` / `.env.local` files or paste real keys into `.env.example`. `.env` files are in `.gitignore`; only `.env.example` is committed.
 
@@ -241,6 +248,8 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 | **Stripe** | Card payments, refunds | Dashboard in **test mode** → Developers → API keys → secret key. Use the Stripe CLI for webhooks locally. Without a webhook secret, payments still confirm through the success page, but failed-payment events aren't received. |
 | **Google OAuth** (optional) | "Continue with Google" | Google Cloud Console → Credentials → OAuth client (Web). Authorised redirect URI: `http://localhost:5000/api/auth/callback/google`. |
 
+**Security headers.** `next.config.ts` sends a Content Security Policy and related headers on every page. It only lets the browser load scripts and styles from this site, images from this site, Cloudinary and Google, and network calls to this site and the backend API. No other site can show MediNova inside a frame. If you add a new outside service the browser talks to directly (for example another image host), add its address to the matching line in `next.config.ts`, or the browser will block it.
+
 ---
 
 ## Everyday commands
@@ -254,7 +263,10 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 | `pnpm lint` | ESLint. |
 | `npx prisma migrate deploy` | Apply pending migrations. |
 | `pnpm migrate` | Create a new migration after editing `prisma/schema/*.prisma` (development only). |
+| `pnpm test` | Unit tests (Vitest): serial numbers, expected times, clinic time, rescheduling rules, visit status changes, refunds. |
+| `pnpm typecheck` | Type-check without building. |
 | `pnpm generate` | Regenerate the Prisma client (after schema changes). |
+| `pnpm keys:access` | Create a new key pair for login tokens (prints the backend and frontend `.env` lines). |
 | `pnpm studio` | Open Prisma Studio to browse the database. |
 | `pnpm stripe:webhook` | Forward Stripe events to the local API. |
 
@@ -266,7 +278,11 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 | `pnpm dev:webpack` | Same, using webpack instead of Turbopack. |
 | `pnpm build` / `pnpm start` | Production build and server (uses Bun). Stop `pnpm dev` before building. |
 | `pnpm lint` | ESLint. |
-| `npx tsc --noEmit` | Type-check. |
+| `pnpm typecheck` | Type-check. |
+| `pnpm test` | Unit tests (Vitest), including a check that every English text has a Bangla version. |
+| `pnpm test:e2e` | Browser tests (Playwright) of the public site on desktop and phone. Needs both dev servers running. |
+
+**CI:** each repo has `.github/workflows/ci.yml`. On every push and pull request it installs, type-checks, lints, runs the unit tests and builds.
 
 A Postman collection for the API is included in the backend folder.
 
@@ -278,22 +294,36 @@ A Postman collection for the API is included in the backend folder.
 
 ```
 src/
-├── app/
-│   ├── (commonLayout)/          Public site: home, consultation (doctor list), doctor profile, auth pages
+├── app/                         Routes (Next.js App Router)
+│   ├── (commonLayout)/          Public site: home, find a doctor, doctor profile, diagnostics,
+│   │                            health plans, medicine, NGOs, and the sign-in pages
 │   ├── (dashboardLayout)/
-│   │   ├── admin/dashboard/     Admin pages (doctors, patients, appointments, payments, …)
+│   │   ├── admin/dashboard/     Admin pages (doctors, patients, appointments, payments, reports, …)
 │   │   ├── doctor/dashboard/    Doctor pages (patient queue, schedule, prescriptions, …)
-│   │   ├── dashboard/           Patient pages (appointments, health records, …)
+│   │   ├── dashboard/           Patient pages (appointments, health records, orders, …)
 │   │   └── (commonProtectedLayout)/  My profile, change password (all roles)
-│   └── api/                     Small route handlers that open stored PDFs (invoices, prescriptions, reports)
+│   ├── queue/[doctorId]/        Public waiting-room screen
+│   ├── _actions/                Server actions used by forms
+│   └── api/                     Small route handlers that open stored PDFs
 ├── components/
-│   ├── modules/                 Feature components grouped by area (Admin, Doctor, Patient, Medical, …)
-│   ├── shared/                  Reusable pieces: DataTable, PageHeader, NotificationBell, …
-│   └── ui/                      shadcn/ui primitives
-├── services/                    Server actions that call the backend API
-├── lib/                         Axios client, auth helpers, formatting, clinic time utilities
-├── hooks/                       Table state, URL-synced filters, …
-├── types/                       TypeScript types for API data
+│   ├── layout/                  Site chrome: BrandLogo, public/ (navbar, footer), dashboard/ (sidebar, navbar)
+│   ├── modules/                 Screens and sections, one folder per feature:
+│   │   ├── Home/                Homepage sections (hero, departments, specialists, FAQ, …)
+│   │   ├── Diagnostics/         Public diagnostics page and test catalog
+│   │   ├── Admin/ Doctor/ Patient/   Screens used by only one role
+│   │   └── Appointments/ Prescriptions/ Reviews/ Queue/ Medicine/ HealthPlans/
+│   │       Consultation/ Availability/ Profile/ Auth/ Dashboard/   Shared feature screens
+│   ├── shared/                  Reusable pieces: DataTable, PageHeader, NotificationBell, ThemeToggle, …
+│   └── ui/                      shadcn/ui primitives (don't edit by hand)
+├── services/                    One file per backend area; functions that call the API
+├── lib/
+│   ├── auth/                    Session cookies, tokens, JWT check, current user, role routes
+│   ├── http/                    Axios client, server-side fetch helpers, error messages
+│   └── …                        theme.ts (shared styles), brand.ts, navItems.ts, formatting, clinic time
+├── i18n/                        English / Bangla texts (messages/) and the language switch
+├── styles/theme.css             Every colour, light and dark (the only place to change colours)
+├── validations/                 Zod schemas for forms
+├── hooks/  providers/  types/
 └── proxy.ts                     Route protection and role-based redirects
 ```
 
@@ -307,16 +337,23 @@ src/
 ├── server.ts                    Starts the server and seeds the super admin
 ├── app.ts                       Express app, CORS, Stripe webhook, cron jobs, routes
 └── app/
-    ├── module/                  One folder per feature: route → controller → service (+ validation)
+    ├── modules/                 One folder per feature: route → controller → service (+ validation)
     │   ├── auth, user, admin, doctor, patient, specialty
     │   ├── availability         Office hours, weekly sessions, bookable slots
-    │   ├── appointment          Booking, serials, status changes, cancellations
+    │   ├── appointment, queue   Booking, serials, live queue, no-shows
     │   ├── payment              Stripe checkout, webhook, admin payment tools, invoices
-    │   ├── prescription, review, stats
-    │   └── notification         In-app notifications and reminders
-    ├── middleware/              Auth checks, validation, uploads, error handling
+    │   ├── diagnostic, healthPlan, medicine   Lab tests and results, checkup plans, pharmacy orders
+    │   ├── family, ngo          Family members on one account; NGO partnership requests
+    │   ├── prescription, review, stats, report
+    │   └── notification, push   In-app notifications, reminders, browser alerts
+    ├── integrations/            Email, SMS, web push, PDF generation
+    ├── middleware/              Auth checks, validation, rate limits, error handling, upload/
+    ├── errors/                  AppError and Prisma/Zod error mapping
+    ├── lib/                     Better Auth, Prisma client, super-admin seed
+    ├── config/ interfaces/ shared/ routes/
     ├── templates/               EJS email templates
-    └── utils/                   Email, PDFs, clinic time, tokens, seeding
+    └── utils/                   QueryBuilder, clinic time, tokens, serial numbers
+docs/                            Postman collection and the original task brief
 ```
 
 ---
@@ -340,7 +377,7 @@ All times are handled in clinic time (Asia/Dhaka).
 | Problem | Fix |
 | --- | --- |
 | Backend exits with `Environment variable X is required` | Add the missing variable to the backend `.env`. All of them are required. |
-| Logged in, but every dashboard page sends you back to `/login` | `JWT_ACCESS_SECRET` (frontend) doesn't match `ACCESS_TOKEN_SECRET` (backend). Make them identical and restart both. |
+| Logged in, but every dashboard page sends you back to `/login` | The frontend's `ACCESS_TOKEN_PUBLIC_KEY` isn't the pair of the backend's `ACCESS_TOKEN_PRIVATE_KEY`. Run `pnpm keys:access` in the backend, paste both lines, restart both. |
 | Pages show "We couldn't load…" / `ECONNREFUSED` | The backend isn't running or `NEXT_PUBLIC_API_BASE_URL` is wrong (it must end with `/api/v1`). |
 | CORS errors in the browser | Set `FRONTEND_URL` in the backend `.env` to the exact frontend URL (`http://localhost:3000`). |
 | Prisma errors about missing tables or columns | Run `npx prisma migrate deploy`, then `npx prisma generate`, and restart the backend. |

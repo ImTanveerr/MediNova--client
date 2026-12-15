@@ -1,4 +1,5 @@
 "use client"
+import { useT } from "@/i18n/I18nProvider"
 
 import { AppointmentStatusBadge, PaymentStatusBadge } from "@/components/shared/cell/AppointmentStatusBadge"
 import DateCell from "@/components/shared/cell/DateCell"
@@ -43,42 +44,42 @@ const FILTER_DEFINITIONS = [
   serverManagedFilter.single(ATTENTION_KEY),
 ]
 
-const FILTER_CONFIGS: DataTableFilterConfig[] = [
+const buildFilterConfigs = (tx: Record<"fPayment" | "fPaid" | "fUnpaid" | "fRefunded" | "fMethod" | "fCard" | "fCash" | "fAppointment" | "fScheduled" | "fInProgress" | "fCompleted" | "fCanceled" | "fAttention" | "fRefundOwed", string>): DataTableFilterConfig[] => [
   {
     id: STATUS_KEY,
-    label: "Payment",
+    label: tx.fPayment,
     type: "single-select",
     options: [
-      { label: "Paid", value: "PAID" },
-      { label: "Unpaid", value: "UNPAID" },
-      { label: "Refunded", value: "REFUNDED" },
+      { label: tx.fPaid, value: "PAID" },
+      { label: tx.fUnpaid, value: "UNPAID" },
+      { label: tx.fRefunded, value: "REFUNDED" },
     ],
   },
   {
     id: METHOD_KEY,
-    label: "Method",
+    label: tx.fMethod,
     type: "single-select",
     options: [
-      { label: "Card (Stripe)", value: "CARD" },
-      { label: "Cash", value: "CASH" },
+      { label: tx.fCard, value: "CARD" },
+      { label: tx.fCash, value: "CASH" },
     ],
   },
   {
     id: APPOINTMENT_STATUS_KEY,
-    label: "Appointment",
+    label: tx.fAppointment,
     type: "single-select",
     options: [
-      { label: "Scheduled", value: "SCHEDULED" },
-      { label: "In progress", value: "INPROGRESS" },
-      { label: "Completed", value: "COMPLETED" },
-      { label: "Canceled", value: "CANCELED" },
+      { label: tx.fScheduled, value: "SCHEDULED" },
+      { label: tx.fInProgress, value: "INPROGRESS" },
+      { label: tx.fCompleted, value: "COMPLETED" },
+      { label: tx.fCanceled, value: "CANCELED" },
     ],
   },
   {
     id: ATTENTION_KEY,
-    label: "Attention",
+    label: tx.fAttention,
     type: "single-select",
-    options: [{ label: "Refund owed", value: "true" }],
+    options: [{ label: tx.fRefundOwed, value: "true" }],
   },
 ]
 
@@ -122,6 +123,8 @@ const SummaryCard = ({ label, amount, count, hint, icon: Icon, tone = "default",
 
 /** Admin-only: every appointment payment, with refunds, cash collection and Stripe checks. */
 const PaymentsTable = ({ initialQueryString }: { initialQueryString: string }) => {
+  const tx = useT().mgmt.payments
+  const filterConfigs = useMemo(() => buildFilterConfigs(tx), [tx])
   const searchParams = useSearchParams()
   const [refundTarget, setRefundTarget] = useState<IAdminPayment | null>(null)
   const [cashTarget, setCashTarget] = useState<IAdminPayment | null>(null)
@@ -192,7 +195,7 @@ const PaymentsTable = ({ initialQueryString }: { initialQueryString: string }) =
     () => [
       {
         id: "patient",
-        header: "Patient",
+        header: tx.patient,
         enableSorting: false,
         cell: ({ row }) => {
           const { patient } = row.original.appointment
@@ -201,13 +204,13 @@ const PaymentsTable = ({ initialQueryString }: { initialQueryString: string }) =
       },
       {
         id: "doctor",
-        header: "Doctor",
+        header: tx.doctor,
         enableSorting: false,
         cell: ({ row }) => <span className="text-sm">{row.original.appointment.doctor.name}</span>,
       },
       {
         id: "appointment",
-        header: "Appointment",
+        header: tx.appointment,
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex flex-col items-start gap-1">
@@ -219,12 +222,12 @@ const PaymentsTable = ({ initialQueryString }: { initialQueryString: string }) =
       {
         id: "amount",
         accessorKey: "amount",
-        header: "Amount",
+        header: tx.amount,
         cell: ({ row }) => <span className="font-medium tabular-nums">{formatCurrency(row.original.amount)}</span>,
       },
       {
         id: "status",
-        header: "Payment",
+        header: tx.payment,
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex flex-col items-start gap-1">
@@ -245,7 +248,7 @@ const PaymentsTable = ({ initialQueryString }: { initialQueryString: string }) =
       {
         id: "paidAt",
         accessorKey: "paidAt",
-        header: "Paid on",
+        header: tx.paid,
         cell: ({ row }) =>
           row.original.paidAt ? <DateCell date={row.original.paidAt} /> : <span className="text-xs text-muted-foreground">—</span>,
       },
@@ -273,15 +276,15 @@ const PaymentsTable = ({ initialQueryString }: { initialQueryString: string }) =
         },
       },
     ],
-    [],
+    [tx],
   )
 
   return (
     <>
       <PageHeader
-        eyebrow="Hospital management"
-        title="Payments"
-        description="Every appointment payment. Refund patients, record cash paid at the counter, and check card payments with Stripe."
+        eyebrow={tx.hospitalManagement}
+        title={tx.payments}
+        description={tx.everyAppointmentPaymentRefund}
       />
 
       <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -290,7 +293,7 @@ const PaymentsTable = ({ initialQueryString }: { initialQueryString: string }) =
         ) : (
           <>
             <SummaryCard
-              label="Collected"
+              label={tx.collected}
               amount={summary.collected.amount}
               count={summary.collected.count}
               hint={`${formatCurrency(summary.cash.amount)} in cash`}
@@ -299,29 +302,29 @@ const PaymentsTable = ({ initialQueryString }: { initialQueryString: string }) =
               onClick={() => quickFilter(STATUS_KEY, "PAID")}
             />
             <SummaryCard
-              label="Due"
+              label={tx.due}
               amount={summary.due.amount}
               count={summary.due.count}
-              hint="unpaid upcoming visits"
+              hint={tx.unpaidUpcomingVisits}
               icon={Clock}
               active={filterValues[STATUS_KEY] === "UNPAID"}
               onClick={() => quickFilter(STATUS_KEY, "UNPAID")}
             />
             <SummaryCard
-              label="Refund owed"
+              label={tx.refundOwed}
               amount={summary.needsRefund.amount}
               count={summary.needsRefund.count}
-              hint="paid, then cancelled"
+              hint={tx.paidThenCancelled}
               icon={AlertTriangle}
               tone="warning"
               active={filterValues[ATTENTION_KEY] === "true"}
               onClick={() => quickFilter(ATTENTION_KEY, "true")}
             />
             <SummaryCard
-              label="Refunded"
+              label={tx.refunded}
               amount={summary.refunded.amount}
               count={summary.refunded.count}
-              hint="returned to patients"
+              hint={tx.returnedPatients}
               icon={Undo2}
               active={filterValues[STATUS_KEY] === "REFUNDED"}
               onClick={() => quickFilter(STATUS_KEY, "REFUNDED")}
@@ -334,17 +337,17 @@ const PaymentsTable = ({ initialQueryString }: { initialQueryString: string }) =
         data={payments}
         columns={columns}
         isLoading={isLoading || isFetching || isRouteRefreshPending}
-        emptyMessage="No payments found."
+        emptyMessage={tx.noPaymentsFound}
         sorting={{ state: optimisticSortingState, onSortingChange: handleSortingChange }}
         pagination={{ state: optimisticPaginationState, onPaginationChange: handlePaginationChange }}
         search={{
           initialValue: searchTermFromUrl,
-          placeholder: "Search patient, doctor, token, or paste a transaction id...",
+          placeholder: tx.searchPatientDoctorToken,
           debounceMs: 700,
           onDebouncedChange: handleDebouncedSearchChange,
         }}
         filters={{
-          configs: FILTER_CONFIGS,
+          configs: filterConfigs,
           values: filterValuesForTable,
           onFilterChange: handleFilterChange,
           onClearAll: clearAllFilters,

@@ -1,4 +1,5 @@
 "use client"
+import { useT } from "@/i18n/I18nProvider"
 
 import { createDoctorAction } from "@/app/(dashboardLayout)/admin/dashboard/doctors-management/_action"
 import AppField from "@/components/shared/form/AppField"
@@ -28,7 +29,7 @@ import { type ISpecialty } from "@/types/specialty.types"
 import {
     createDoctorFormZodSchema,
     type ICreateDoctorFormValues,
-} from "@/zod/doctor.validation"
+} from "@/validations/doctor.validation"
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
@@ -82,6 +83,7 @@ const CreateDoctorFormModal = ({
   specialties,
   isLoadingSpecialties = false,
 }: CreateDoctorFormModalProps) => {
+  const tx = useT().mgmt.doctorCreate
   const [open, setOpen] = useState(false)
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -114,15 +116,15 @@ const CreateDoctorFormModal = ({
       const result = await mutateAsync(payload)
 
       if (!result.success) {
-        toast.error(result.message || "Failed to create doctor")
+        toast.error(result.message || tx.createFailed)
         return
       }
 
       // The backend emails the doctor their temporary password and a verification code.
       if ((result.data as { welcomeEmailSent?: boolean } | undefined)?.welcomeEmailSent === false) {
-        toast.warning("Doctor created, but the welcome email couldn't be sent. Share the temporary password with them directly.")
+        toast.warning(tx.doctorCreatedButWelcome)
       } else {
-        toast.success("Doctor created. Their sign-in details were emailed to them.")
+        toast.success(tx.doctorCreatedTheirSign)
       }
       setOpen(false)
       form.reset()
@@ -149,7 +151,7 @@ const CreateDoctorFormModal = ({
       <DialogTrigger asChild>
         <Button type="button" className="ml-auto shrink-0">
           <Plus className="size-4" />
-          Create Doctor
+          {tx.createDoctor}
         </Button>
       </DialogTrigger>
 
@@ -159,9 +161,9 @@ const CreateDoctorFormModal = ({
         onEscapeKeyDown={(event) => event.preventDefault()}
       >
         <DialogHeader className="shrink-0 border-b px-6 py-5 pr-14">
-          <DialogTitle>Create Doctor</DialogTitle>
+          <DialogTitle>{tx.createDoctor}</DialogTitle>
           <DialogDescription>
-            Add a new doctor profile with account credentials and specialties.
+            {tx.addNewDoctorProfile}
           </DialogDescription>
         </DialogHeader>
 
@@ -186,8 +188,8 @@ const CreateDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Full Name"
-                      placeholder="Enter doctor name"
+                      label={tx.fullName}
+                      placeholder={tx.enterDoctorName}
                     />
                   )}
                 </form.Field>
@@ -199,9 +201,9 @@ const CreateDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Email"
+                      label={tx.email}
                       type="email"
-                      placeholder="doctor@example.com"
+                      placeholder={tx.doctorExampleCom}
                     />
                   )}
                 </form.Field>
@@ -213,9 +215,9 @@ const CreateDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Password"
+                      label={tx.password}
                       type="password"
-                      placeholder="Enter temporary password"
+                      placeholder={tx.enterTemporaryPassword}
                     />
                   )}
                 </form.Field>
@@ -227,8 +229,8 @@ const CreateDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Contact Number"
-                      placeholder="Enter contact number"
+                      label={tx.contactNumber}
+                      placeholder={tx.enterContactNumber}
                     />
                   )}
                 </form.Field>
@@ -240,8 +242,8 @@ const CreateDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Registration Number"
-                      placeholder="Enter registration number"
+                      label={tx.registrationNumber}
+                      placeholder={tx.enterRegistrationNumber}
                     />
                   )}
                 </form.Field>
@@ -253,9 +255,9 @@ const CreateDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Experience"
+                      label={tx.experience}
                       type="number"
-                      placeholder="Years of experience"
+                      placeholder={tx.yearsExperience}
                     />
                   )}
                 </form.Field>
@@ -267,9 +269,9 @@ const CreateDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Appointment Fee"
+                      label={tx.appointmentFee}
                       type="number"
-                      placeholder="Enter appointment fee"
+                      placeholder={tx.enterAppointmentFee}
                     />
                   )}
                 </form.Field>
@@ -281,8 +283,8 @@ const CreateDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Qualification"
-                      placeholder="e.g. MBBS, FCPS"
+                      label={tx.qualification}
+                      placeholder={tx.eGMbbsFcps}
                     />
                   )}
                 </form.Field>
@@ -294,8 +296,8 @@ const CreateDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Current Working Place"
-                      placeholder="Enter current workplace"
+                      label={tx.currentWorkingPlace}
+                      placeholder={tx.enterCurrentWorkplace}
                     />
                   )}
                 </form.Field>
@@ -307,8 +309,8 @@ const CreateDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Designation"
-                      placeholder="Enter designation"
+                      label={tx.designation}
+                      placeholder={tx.enterDesignation}
                     />
                   )}
                 </form.Field>
@@ -329,7 +331,7 @@ const CreateDoctorFormModal = ({
                           htmlFor="doctor-gender"
                           className={cn(firstError && "text-destructive")}
                         >
-                          Gender
+                          {tx.gender}
                         </Label>
                         <Select
                           value={field.state.value}
@@ -342,11 +344,11 @@ const CreateDoctorFormModal = ({
                             id="doctor-gender"
                             className={cn("w-full", firstError && "border-destructive")}
                           >
-                            <SelectValue placeholder="Select gender" />
+                            <SelectValue placeholder={tx.selectGender} />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="MALE">Male</SelectItem>
-                            <SelectItem value="FEMALE">Female</SelectItem>
+                            <SelectItem value="MALE">{tx.male}</SelectItem>
+                            <SelectItem value="FEMALE">{tx.female}</SelectItem>
                           </SelectContent>
                         </Select>
                         <FieldMessage error={firstError} />
@@ -371,13 +373,13 @@ const CreateDoctorFormModal = ({
                           htmlFor={field.name}
                           className={cn(firstError && "text-destructive")}
                         >
-                          Address
+                          {tx.address}
                         </Label>
                         <Textarea
                           id={field.name}
                           name={field.name}
                           value={field.state.value}
-                          placeholder="Enter doctor address"
+                          placeholder={tx.enterDoctorAddress}
                           onBlur={field.handleBlur}
                           onChange={(event) => field.handleChange(event.target.value)}
                           aria-invalid={!!firstError}
@@ -417,7 +419,7 @@ const CreateDoctorFormModal = ({
               <div className="flex items-center justify-end gap-3 border-t pt-4">
                 <DialogClose asChild>
                   <Button type="button" variant="outline" disabled={isPending}>
-                    Cancel
+                    {tx.cancel}
                   </Button>
                 </DialogClose>
 
@@ -427,11 +429,11 @@ const CreateDoctorFormModal = ({
                   {([canSubmit, isSubmitting]) => (
                     <AppSubmitButton
                       isPending={isSubmitting || isPending}
-                      pendingLabel="Creating doctor..."
+                      pendingLabel={tx.creatingDoctor}
                       disabled={!canSubmit || isLoadingSpecialties}
                       className="w-auto min-w-36"
                     >
-                      Create Doctor
+                      {tx.createDoctor}
                     </AppSubmitButton>
                   )}
                 </form.Subscribe>

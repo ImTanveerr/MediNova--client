@@ -1,7 +1,13 @@
 import ResetPasswordForm from "@/components/modules/Auth/ResetPasswordForm";
-import { getDefaultDashboardRoute, type UserRole } from "@/lib/authUtils";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getDefaultDashboardRoute, type UserRole } from "@/lib/auth/authUtils";
+import { getCurrentUser } from "@/lib/auth/currentUser";
 import { redirect } from "next/navigation";
+import { getT } from "@/i18n/server";
+import type { Metadata } from "next";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).auth.metaReset };
+}
 
 interface ResetPasswordPageProps {
   searchParams: Promise<{ email?: string }>;

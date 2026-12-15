@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import ConfirmActionDialog from "@/components/shared/ConfirmActionDialog"
 import PageHeader from "@/components/shared/PageHeader"
@@ -57,6 +59,7 @@ const Segmented = <T extends string>({ value, options, onChange, label }: {
 )
 
 const CatalogView = () => {
+  const tx = useT().mgmt.diagnostics
   const queryClient = useQueryClient()
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all")
@@ -92,7 +95,7 @@ const CatalogView = () => {
       toast.error(result.message)
       return
     }
-    toast.success(test.isActive ? `${test.name} deactivated` : `${test.name} is active again`)
+    toast.success(fmt(test.isActive ? tx.deactivated : tx.reactivated, { name: test.name }))
     void queryClient.invalidateQueries({ queryKey: ["diagnostic-tests"] })
   }
 
@@ -107,13 +110,13 @@ const CatalogView = () => {
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative w-full max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tests…" className="pl-9" aria-label="Search tests" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tx.searchTests} className="pl-9" aria-label={tx.searchTests2} />
           </div>
           <Segmented
-            label="Filter by status"
+            label={tx.filterByStatus}
             value={statusFilter}
             onChange={setStatusFilter}
-            options={[{ value: "all", label: "All" }, { value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]}
+            options={[{ value: "all", label: tx.all }, { value: "active", label: tx.active }, { value: "inactive", label: tx.inactive }]}
           />
         </div>
         <Button onClick={() => openForm(null)}>
@@ -129,10 +132,10 @@ const CatalogView = () => {
           <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
             <FlaskConical className="size-10 text-muted-foreground" />
             <div>
-              <p className="font-medium">No tests yet</p>
-              <p className="text-sm text-muted-foreground">Add the tests your clinic offers so doctors can prescribe them.</p>
+              <p className="font-medium">{tx.noTestsYet}</p>
+              <p className="text-sm text-muted-foreground">{tx.addTestsClinicOffers}</p>
             </div>
-            <Button onClick={() => openForm(null)}><Plus className="size-4" /> Add the first test</Button>
+            <Button onClick={() => openForm(null)}><Plus className="size-4" /> {tx.addFirstTest}</Button>
           </CardContent>
         </Card>
       )}
@@ -142,18 +145,18 @@ const CatalogView = () => {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40">
-                <TableHead>Test</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead className="text-right">Price</TableHead>
-                <TableHead className="text-right">Prescribed</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{tx.test}</TableHead>
+                <TableHead>{tx.category}</TableHead>
+                <TableHead className="text-right">{tx.price}</TableHead>
+                <TableHead className="text-right">{tx.prescribed}</TableHead>
+                <TableHead>{tx.status}</TableHead>
+                <TableHead className="text-right">{tx.actions}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {tests.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-sm text-muted-foreground">No tests match.</TableCell>
+                  <TableCell colSpan={6} className="py-10 text-center text-sm text-muted-foreground">{tx.noTestsMatch}</TableCell>
                 </TableRow>
               )}
               {tests.map((test) => {
@@ -168,7 +171,7 @@ const CatalogView = () => {
                     <TableCell className="text-right tabular-nums">{formatCurrency(test.price)}</TableCell>
                     <TableCell className="text-right tabular-nums">{used}</TableCell>
                     <TableCell>
-                      {test.isActive ? <Badge className="bg-emerald-600 text-white">Active</Badge> : <Badge variant="secondary">Inactive</Badge>}
+                      {test.isActive ? <Badge className="bg-emerald-600 text-white">{tx.active}</Badge> : <Badge variant="secondary">{tx.inactive}</Badge>}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
@@ -179,7 +182,7 @@ const CatalogView = () => {
                           size="icon"
                           variant="ghost"
                           aria-label={test.isActive ? `Deactivate ${test.name}` : `Activate ${test.name}`}
-                          title={test.isActive ? "Deactivate" : "Activate"}
+                          title={test.isActive ? tx.deactivate : tx.activate}
                           disabled={toggling === test.id}
                           onClick={() => void toggleActive(test)}
                         >
@@ -221,23 +224,24 @@ const CatalogView = () => {
       <ConfirmActionDialog
         open={!!deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Delete test"
-        description={<>Delete <strong>{deleting?.name}</strong> from the catalog? This can&apos;t be undone.</>}
-        confirmLabel="Delete"
-        pendingLabel="Deleting..."
+        title={tx.deleteTest}
+        description={fmt(tx.deleteConfirm, { name: deleting?.name ?? "" })}
+        confirmLabel={tx.delete}
+        pendingLabel={tx.deleting}
         destructive
         action={async () => {
           const result = await deleteDiagnosticTestAction(deleting!.id)
-          return result.success ? { success: true as const, message: "Test deleted" } : result
+          return result.success ? { success: true as const, message: tx.testDeleted } : result
         }}
         invalidateKeys={[["diagnostic-tests"]]}
-        successMessage="Test deleted"
+        successMessage={tx.testDeleted}
       />
     </div>
   )
 }
 
 const OrdersView = () => {
+  const tx = useT().mgmt.diagnostics
   const [search, setSearch] = useState("")
   const [filter, setFilter] = useState<OrderFilter>("all")
   const deferredSearch = useDeferredValue(search.trim())
@@ -262,12 +266,12 @@ const OrdersView = () => {
       {summary && (
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border p-4">
-            <p className="text-sm text-muted-foreground">Collected for tests</p>
+            <p className="text-sm text-muted-foreground">{tx.collectedTests}</p>
             <p className="text-2xl font-bold tabular-nums">{formatCurrency(summary.paid.amount)}</p>
             <p className="text-xs text-muted-foreground">{summary.paid.count} paid prescription(s)</p>
           </div>
           <div className="rounded-xl border p-4">
-            <p className="text-sm text-muted-foreground">Awaiting payment</p>
+            <p className="text-sm text-muted-foreground">{tx.awaitingPayment}</p>
             <p className="text-2xl font-bold tabular-nums">{formatCurrency(summary.unpaid.amount)}</p>
             <p className="text-xs text-muted-foreground">{summary.unpaid.count} unpaid prescription(s)</p>
           </div>
@@ -277,18 +281,18 @@ const OrdersView = () => {
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Patient, doctor or test…" className="pl-9" aria-label="Search orders" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tx.patientDoctorTest} className="pl-9" aria-label={tx.searchOrders} />
         </div>
         <Segmented
-          label="Filter by payment"
+          label={tx.filterByPayment}
           value={filter}
           onChange={setFilter}
           options={[
-            { value: "all", label: "All" },
-            { value: "UNPAID", label: "Unpaid" },
-            { value: "PAID", label: "Paid" },
-            { value: "AWAITING_REPORT", label: "Awaiting reports" },
-            { value: "REFUNDED", label: "Refunded" },
+            { value: "all", label: tx.all },
+            { value: "UNPAID", label: tx.unpaid },
+            { value: "PAID", label: tx.paid },
+            { value: "AWAITING_REPORT", label: tx.awaitingReports },
+            { value: "REFUNDED", label: tx.refunded },
           ]}
         />
       </div>
@@ -301,19 +305,19 @@ const OrdersView = () => {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40">
-                <TableHead>Patient</TableHead>
-                <TableHead>Doctor</TableHead>
-                <TableHead>Tests</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead>Payment</TableHead>
-                <TableHead>Reports</TableHead>
-                <TableHead className="w-10"><span className="sr-only">Open</span></TableHead>
+                <TableHead>{tx.patient}</TableHead>
+                <TableHead>{tx.doctor}</TableHead>
+                <TableHead>{tx.tests}</TableHead>
+                <TableHead className="text-right">{tx.total}</TableHead>
+                <TableHead>{tx.payment}</TableHead>
+                <TableHead>{tx.reports}</TableHead>
+                <TableHead className="w-10"><span className="sr-only">{tx.open}</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {orders.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={7} className="py-10 text-center text-sm text-muted-foreground">No test orders found.</TableCell>
+                  <TableCell colSpan={7} className="py-10 text-center text-sm text-muted-foreground">{tx.noTestOrdersFound}</TableCell>
                 </TableRow>
               )}
               {orders.map((order) => (
@@ -354,7 +358,7 @@ const OrdersView = () => {
                     <Button
                       size="icon"
                       variant="ghost"
-                      aria-label={`Manage tests for ${order.patient?.name ?? "patient"}`}
+                      aria-label={fmt(tx.manageFor, { name: order.patient?.name ?? tx.patientWord })}
                       onClick={(e) => {
                         e.stopPropagation()
                         setOpenId(order.prescriptionId)
@@ -376,19 +380,20 @@ const OrdersView = () => {
 }
 
 const DiagnosticsManagement = () => {
+  const tx = useT().mgmt.diagnostics
   const [view, setView] = useState<View>("catalog")
   return (
     <div>
       <PageHeader
-        title="Diagnostic Tests"
-        description="The tests your clinic offers and their prices, payments, and the lab's progress with reports."
+        title={tx.diagnosticTests}
+        description={tx.testsClinicOffersTheir}
       />
       <div className="mb-5">
         <Segmented
-          label="Section"
+          label={tx.section}
           value={view}
           onChange={setView}
-          options={[{ value: "catalog", label: "Test catalog" }, { value: "orders", label: "Test orders" }]}
+          options={[{ value: "catalog", label: tx.testCatalog }, { value: "orders", label: tx.testOrders }]}
         />
       </div>
       {view === "catalog" ? <CatalogView /> : <OrdersView />}

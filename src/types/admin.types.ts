@@ -1,4 +1,4 @@
-import { type UserRole } from "@/lib/authUtils";
+import { type UserRole } from "@/lib/auth/authUtils";
 
 export type AccountStatus = "ACTIVE" | "BLOCKED" | "DELETED";
 

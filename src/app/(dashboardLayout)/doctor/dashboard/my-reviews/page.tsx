@@ -1,4 +1,4 @@
-import ReviewsTable from "@/components/modules/Medical/ReviewsTable"
+import ReviewsTable from "@/components/modules/Reviews/ReviewsTable"
 
 const DoctorReviewsPage = () => {
   return <ReviewsTable mode="doctor" />

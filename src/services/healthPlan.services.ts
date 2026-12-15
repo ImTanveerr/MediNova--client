@@ -1,7 +1,7 @@
 "use server"
 
-import { runAction } from "@/lib/actionUtils"
-import { httpClient } from "@/lib/axios/httpClient"
+import { runAction } from "@/lib/http/actionUtils"
+import { httpClient } from "@/lib/http/httpClient"
 import { type IHealthPlan, type IHealthPlanPayload, type IHealthPlanRequest, type PlanRequestStatus } from "@/types/healthPlan.types"
 
 const id = (value: string) => encodeURIComponent(value)

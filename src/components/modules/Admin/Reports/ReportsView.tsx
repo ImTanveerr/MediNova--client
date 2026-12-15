@@ -1,4 +1,7 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { LOCALE_TAG } from "@/i18n/config"
+import { useLocale, useT } from "@/i18n/I18nProvider"
 
 import PageHeader from "@/components/shared/PageHeader"
 import { QueryError } from "@/components/shared/QueryStatus"
@@ -25,16 +28,14 @@ const shiftKey = (key: string, days: number) => {
 }
 
 const PRESETS = [
-  { id: "7", label: "Last 7 days", from: (today: string) => shiftKey(today, -6) },
-  { id: "30", label: "Last 30 days", from: (today: string) => shiftKey(today, -29) },
-  { id: "90", label: "Last 90 days", from: (today: string) => shiftKey(today, -89) },
-  { id: "year", label: "This year", from: (today: string) => `${today.slice(0, 4)}-01-01` },
+  { id: "7", from: (today: string) => shiftKey(today, -6) },
+  { id: "30", from: (today: string) => shiftKey(today, -29) },
+  { id: "90", from: (today: string) => shiftKey(today, -89) },
+  { id: "year", from: (today: string) => `${today.slice(0, 4)}-01-01` },
 ] as const
 
-const minutes = (value: number | null) => (value === null ? "—" : `${value} min`)
 const percent = (value: number | null) => (value === null ? "—" : `${value}%`)
 const dr = (name: string) => (/^dr\.?\s/i.test(name) ? name : `Dr. ${name}`)
-const monthName = (key: string) => new Date(`${key}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
 
 const Stat = ({ label, value, hint, tone }: { label: string; value: string | number; hint?: string; tone?: string }) => (
   <Card className="gap-1 py-4">
@@ -47,6 +48,12 @@ const Stat = ({ label, value, hint, tone }: { label: string; value: string | num
 )
 
 const ReportsView = () => {
+  const tx = useT().mgmt.reports
+  const locale = useLocale()
+  const presetLabel: Record<(typeof PRESETS)[number]["id"], string> = { "7": tx.last7, "30": tx.last30, "90": tx.last90, year: tx.thisYear }
+  const minutes = (value: number | null) => (value === null ? "—" : fmt(tx.minutesShort, { n: value }))
+  const monthName = (key: string) =>
+    new Date(`${key}-01T00:00:00Z`).toLocaleDateString(LOCALE_TAG[locale], { month: "long", year: "numeric", timeZone: "UTC" })
   const now = useNow()
   const today = now ? clinicDateKey(new Date(now)) : null
   const [range, setRange] = useState<{ from: string; to: string } | null>(null)
@@ -83,8 +90,8 @@ const ReportsView = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Reports"
-        description="How the clinic is doing: attendance, real waiting times, doctors and money. Dates are clinic dates (Asia/Dhaka)."
+        title={tx.reports}
+        description={tx.howClinicDoingAttendance}
         action={
           <>
             <Button variant="outline" onClick={() => void exportCsv("appointments")} disabled={!active || !!exporting}>
@@ -99,7 +106,7 @@ const ReportsView = () => {
 
       {/* Filters: one row above the charts */}
       <div className="flex flex-wrap items-end gap-3">
-        <div role="group" aria-label="Date range presets" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={tx.dateRangePresets} className="flex flex-wrap gap-1.5">
           {PRESETS.map((p) => (
             <Button
               key={p.id}
@@ -109,17 +116,17 @@ const ReportsView = () => {
               disabled={!today}
               onClick={() => today && setRange({ from: p.from(today), to: today })}
             >
-              {p.label}
+              {presetLabel[p.id]}
             </Button>
           ))}
         </div>
         <div className="flex items-end gap-2">
           <label className="grid gap-1 text-xs text-muted-foreground">
-            From
+            {tx.from}
             <Input type="date" className="h-9 w-40 bg-card" value={active?.from ?? ""} max={active?.to} onChange={(e) => e.target.value && active && setRange({ ...active, from: e.target.value })} />
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
-            To
+            {tx.to}
             <Input type="date" className="h-9 w-40 bg-card" value={active?.to ?? ""} min={active?.from} max={today ?? undefined} onChange={(e) => e.target.value && active && setRange({ ...active, to: e.target.value })} />
           </label>
         </div>
@@ -136,30 +143,30 @@ const ReportsView = () => {
       {report && s && (
         <>
           <section aria-labelledby="visits-heading" className="space-y-3">
-            <h2 id="visits-heading" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Visits</h2>
+            <h2 id="visits-heading" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{tx.visits}</h2>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Stat label="Bookings" value={s.bookings} hint={`${s.completed} seen · ${s.cancelled} cancelled`} />
-              <Stat label="No-show rate" value={percent(s.noShowRate)} hint={`${s.noShows} patient${s.noShows === 1 ? "" : "s"} marked "not here"`} />
-              <Stat label="Average real wait" value={minutes(s.avgWaitMinutes)} hint={s.timedVisits ? `${percent(s.onTimeRate)} seen within 10 min of their time` : "Recorded from visits started in the app"} />
-              <Stat label="Average consultation" value={minutes(s.avgConsultMinutes)} hint="Start to complete" />
+              <Stat label={tx.bookings} value={s.bookings} hint={fmt(tx.seenCancelled, { seen: s.completed, cancelled: s.cancelled })} />
+              <Stat label={tx.noShowRate} value={percent(s.noShowRate)} hint={fmt(s.noShows === 1 ? tx.noShowOne : tx.noShowMany, { n: s.noShows })} />
+              <Stat label={tx.averageRealWait} value={minutes(s.avgWaitMinutes)} hint={s.timedVisits ? fmt(tx.onTime, { rate: percent(s.onTimeRate) }) : tx.recordedFromVisitsStarted} />
+              <Stat label={tx.averageConsultation} value={minutes(s.avgConsultMinutes)} hint={tx.startComplete} />
             </div>
           </section>
 
           <section aria-labelledby="money-heading" className="space-y-3">
-            <h2 id="money-heading" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Money and services</h2>
+            <h2 id="money-heading" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{tx.moneyServices}</h2>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Stat label="Net revenue" value={formatCurrency(s.netRevenue)} hint="Collected minus refunds" />
-              <Stat label="Refunds" value={formatCurrency(s.refunds)} />
-              <Stat label="Health plan requests" value={s.planRequests} />
-              <Stat label="Medicine orders" value={s.medicineOrders} />
+              <Stat label={tx.netRevenue} value={formatCurrency(s.netRevenue)} hint={tx.collectedMinusRefunds} />
+              <Stat label={tx.refunds} value={formatCurrency(s.refunds)} />
+              <Stat label={tx.healthPlanRequests} value={s.planRequests} />
+              <Stat label={tx.medicineOrders} value={s.medicineOrders} />
             </div>
           </section>
 
           <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Revenue by month</CardTitle>
-                <CardDescription>Consultations, lab tests and delivered medicine, by the day the money came in.</CardDescription>
+                <CardTitle className="text-base">{tx.revenueByMonth}</CardTitle>
+                <CardDescription>{tx.consultationsLabTestsDelivered}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <RevenueChart rows={report.revenueByMonth} />
@@ -167,12 +174,12 @@ const ReportsView = () => {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Month</TableHead>
-                        <TableHead className="text-right">Consultations</TableHead>
-                        <TableHead className="text-right">Lab tests</TableHead>
-                        <TableHead className="text-right">Medicine</TableHead>
-                        <TableHead className="text-right">Refunds</TableHead>
-                        <TableHead className="text-right">Net</TableHead>
+                        <TableHead>{tx.month}</TableHead>
+                        <TableHead className="text-right">{tx.consultations}</TableHead>
+                        <TableHead className="text-right">{tx.labTests}</TableHead>
+                        <TableHead className="text-right">{tx.medicine}</TableHead>
+                        <TableHead className="text-right">{tx.refunds}</TableHead>
+                        <TableHead className="text-right">{tx.net}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -194,37 +201,37 @@ const ReportsView = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Busiest days</CardTitle>
-                <CardDescription>Bookings by the day of the visit.</CardDescription>
+                <CardTitle className="text-base">{tx.busiestDays}</CardTitle>
+                <CardDescription>{tx.bookingsByDayVisit}</CardDescription>
               </CardHeader>
               <CardContent>
-                {s.bookings ? <WeekdayChart rows={report.byWeekday} /> : <p className="py-10 text-center text-sm text-muted-foreground">No bookings in this range.</p>}
+                {s.bookings ? <WeekdayChart rows={report.byWeekday} /> : <p className="py-10 text-center text-sm text-muted-foreground">{tx.noBookingsRange}</p>}
               </CardContent>
             </Card>
           </div>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Doctors</CardTitle>
+              <CardTitle className="text-base">{tx.doctors}</CardTitle>
               <CardDescription>
-                Real wait is how long after their expected time patients were called in. It is recorded when the doctor presses Start, so it fills in from now on.
+                {tx.realWaitHowLong}
               </CardDescription>
             </CardHeader>
             <CardContent className="overflow-x-auto">
               {report.doctors.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">No visits in this range.</p>
+                <p className="py-6 text-center text-sm text-muted-foreground">{tx.noVisitsRange}</p>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Doctor</TableHead>
-                      <TableHead className="text-right">Booked</TableHead>
-                      <TableHead className="text-right">Seen</TableHead>
-                      <TableHead className="text-right">Cancelled</TableHead>
-                      <TableHead className="text-right">No-shows</TableHead>
-                      <TableHead className="text-right">Avg wait</TableHead>
-                      <TableHead className="text-right">Avg consultation</TableHead>
-                      <TableHead className="text-right">Paid fees</TableHead>
+                      <TableHead>{tx.doctor}</TableHead>
+                      <TableHead className="text-right">{tx.booked}</TableHead>
+                      <TableHead className="text-right">{tx.seen}</TableHead>
+                      <TableHead className="text-right">{tx.cancelled}</TableHead>
+                      <TableHead className="text-right">{tx.noShows}</TableHead>
+                      <TableHead className="text-right">{tx.avgWait}</TableHead>
+                      <TableHead className="text-right">{tx.avgConsultation}</TableHead>
+                      <TableHead className="text-right">{tx.paidFees}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

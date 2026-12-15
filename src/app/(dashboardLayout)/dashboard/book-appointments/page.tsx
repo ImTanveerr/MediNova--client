@@ -1,3 +1,4 @@
+import { getT } from "@/i18n/server"
 import AppointmentBookingConfirmation from "@/components/modules/Patient/Appointments/AppointmentBookingConfirmation"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -12,6 +13,7 @@ const BookAppointmentsPage = async ({
   searchParams: Promise<{ doctorId?: string; date?: string; startTime?: string }>
 }) => {
   const params = await searchParams
+  const t = (await getT()).svc.pages
   const doctorId = params.doctorId?.trim() ?? ""
   const date = params.date?.trim() ?? ""
   const startTime = params.startTime?.trim() ?? ""
@@ -21,14 +23,14 @@ const BookAppointmentsPage = async ({
       <section className="mx-auto max-w-5xl space-y-4">
         <Alert variant="destructive">
           <AlertCircle className="size-4" />
-          <AlertTitle>Appointment details missing</AlertTitle>
+          <AlertTitle>{t.missingTitle}</AlertTitle>
           <AlertDescription>
-            Select a doctor and session from the consultation pages before confirming a booking.
+            {t.missingText}
           </AlertDescription>
         </Alert>
 
         <Button asChild>
-          <Link href="/consultation">Browse Doctors</Link>
+          <Link href="/consultation">{t.browseDoctors}</Link>
         </Button>
       </section>
     )
@@ -48,14 +50,14 @@ const BookAppointmentsPage = async ({
       <section className="mx-auto max-w-5xl space-y-4">
         <Alert variant="destructive">
           <AlertCircle className="size-4" />
-          <AlertTitle>Doctor details unavailable</AlertTitle>
+          <AlertTitle>{t.doctorMissingTitle}</AlertTitle>
           <AlertDescription>
-            We could not load the selected doctor. Please return to consultation and try again.
+            {t.doctorMissingText}
           </AlertDescription>
         </Alert>
 
         <Button asChild>
-          <Link href="/consultation">Back to Consultation</Link>
+          <Link href="/consultation">{t.backToConsultation}</Link>
         </Button>
       </section>
     )

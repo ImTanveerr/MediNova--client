@@ -1,5 +1,7 @@
 "use client"
 
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 import ConfirmActionDialog from "@/components/shared/ConfirmActionDialog"
 import PageHeader from "@/components/shared/PageHeader"
 import { QueryError } from "@/components/shared/QueryStatus"
@@ -19,6 +21,7 @@ import { useState } from "react"
 const OPEN = ["NEW", "CONTACTED", "SCHEDULED"]
 
 const MyPlanRequests = () => {
+  const t = useT().svc.myPlans
   const [cancelling, setCancelling] = useState<IHealthPlanRequest | null>(null)
   const { data, isLoading, error, refetch, isRefetching } = useQuery({ queryKey: ["plan-requests", "mine"], queryFn: getMyHealthPlanRequests })
   const requests = data?.data ?? []
@@ -26,9 +29,9 @@ const MyPlanRequests = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Health Plans"
-        description="Plans you've asked for. The clinic calls you to fix a date; updates appear here and in your notifications."
-        action={<Button asChild><Link href="/health-plans">Browse plans</Link></Button>}
+        title={t.title}
+        description={t.lead}
+        action={<Button asChild><Link href="/health-plans">{t.browse}</Link></Button>}
       />
       {error && <QueryError onRetry={() => void refetch()} retrying={isRefetching} />}
       {isLoading && <Skeleton className="h-40 rounded-xl" />}
@@ -36,9 +39,9 @@ const MyPlanRequests = () => {
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
             <HeartHandshake className="size-10 text-muted-foreground" aria-hidden="true" />
-            <p className="font-medium">No plan requests yet</p>
-            <p className="max-w-sm text-sm text-muted-foreground">Checkup plans bundle the tests you need and a doctor&apos;s review at one price.</p>
-            <Button asChild variant="outline"><Link href="/health-plans">See the plans</Link></Button>
+            <p className="font-medium">{t.none}</p>
+            <p className="max-w-sm text-sm text-muted-foreground">{t.noneHint}</p>
+            <Button asChild variant="outline"><Link href="/health-plans">{t.see}</Link></Button>
           </CardContent>
         </Card>
       )}
@@ -53,13 +56,13 @@ const MyPlanRequests = () => {
                     <PlanRequestBadge status={r.status} />
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    Requested {formatDate(r.createdAt)} · {formatCurrency(r.price)}
-                    {r.preferredDate && ` · prefers ${formatDateKey(r.preferredDate)}`}
+                    {fmt(t.requested, { date: formatDate(r.createdAt) })} · {formatCurrency(r.price)}
+                    {r.preferredDate && fmt(t.prefers, { date: formatDateKey(r.preferredDate) })}
                   </p>
-                  {r.adminNote && <p className="rounded-lg bg-muted px-3 py-2 text-sm"><span className="font-medium">From the clinic: </span>{r.adminNote}</p>}
+                  {r.adminNote && <p className="rounded-lg bg-muted px-3 py-2 text-sm"><span className="font-medium">{t.fromClinic}</span>{r.adminNote}</p>}
                 </div>
                 {OPEN.includes(r.status) && (
-                  <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setCancelling(r)}>Cancel request</Button>
+                  <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setCancelling(r)}>{t.cancel}</Button>
                 )}
               </CardContent>
             </Card>
@@ -69,14 +72,14 @@ const MyPlanRequests = () => {
       <ConfirmActionDialog
         open={!!cancelling}
         onOpenChange={(open) => !open && setCancelling(null)}
-        title="Cancel this request?"
-        description={<>The clinic won&apos;t contact you about <strong>{cancelling?.plan.name}</strong>. You can request it again later.</>}
-        confirmLabel="Cancel request"
-        pendingLabel="Cancelling..."
+        title={t.cancelTitle}
+        description={fmt(t.cancelBody, { plan: cancelling?.plan.name ?? "" })}
+        confirmLabel={t.cancel}
+        pendingLabel={t.cancelling}
         destructive
         action={() => cancelMyHealthPlanRequestAction(cancelling!.id)}
         invalidateKeys={[["plan-requests"]]}
-        successMessage="Request cancelled"
+        successMessage={t.cancelled}
       />
     </div>
   )

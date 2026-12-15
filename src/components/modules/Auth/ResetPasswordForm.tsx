@@ -2,7 +2,7 @@
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { type UserRole } from "@/lib/authUtils"
+import { type UserRole } from "@/lib/auth/authUtils"
 import { changePasswordAction, forgetPasswordAction, resetPasswordAction } from "@/services/profile.services"
 import { KeyRound, Loader2, ShieldCheck } from "lucide-react"
 import Link from "next/link"

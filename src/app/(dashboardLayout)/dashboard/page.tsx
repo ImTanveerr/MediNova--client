@@ -1,5 +1,5 @@
-import DashboardPage from "@/components/modules/Dashboord/DashboardPage"
-import { PatientDashboardContent } from "@/components/modules/Dashboord/RoleDashboardContent"
+import DashboardPage from "@/components/modules/Dashboard/DashboardPage"
+import { PatientDashboardContent } from "@/components/modules/Dashboard/RoleDashboardContent"
 
 export const dynamic = "force-dynamic"
 

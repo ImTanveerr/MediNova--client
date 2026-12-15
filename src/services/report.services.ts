@@ -1,6 +1,6 @@
 "use server"
 
-import { httpClient } from "@/lib/axios/httpClient"
+import { httpClient } from "@/lib/http/httpClient"
 import { type IReport } from "@/types/report.types"
 import { cookies } from "next/headers"
 

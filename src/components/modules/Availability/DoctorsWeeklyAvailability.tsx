@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import PageHeader from "@/components/shared/PageHeader"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -21,6 +23,8 @@ const getInitials = (name?: string) =>
 
 /** Admin overview: each doctor's recurring week. Doctors edit their own; admins set office hours. */
 const DoctorsWeeklyAvailability = () => {
+  const tx = useT().doc.allWeekly
+  const shortDays = useT().common.weekdaysShort
   const [search, setSearch] = useState("")
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["all-doctors-availability"],
@@ -56,7 +60,7 @@ const DoctorsWeeklyAvailability = () => {
 
   const sessionBadges = (daySlots: Slot[], inline = false) =>
     daySlots.length === 0 ? (
-      <span className="text-xs text-muted-foreground">{inline ? "Off" : "—"}</span>
+      <span className="text-xs text-muted-foreground">{inline ? tx.off : "—"}</span>
     ) : (
       <div className={inline ? "flex flex-wrap gap-1" : "flex flex-col items-start gap-1"}>
         {daySlots.map((slot) => (
@@ -74,31 +78,31 @@ const DoctorsWeeklyAvailability = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Scheduling"
-        title="Doctor Schedules"
-        description="Each doctor's weekly sessions. Doctors set these themselves from their dashboard; they repeat every week."
+        eyebrow={tx.scheduling}
+        title={tx.doctorSchedules}
+        description={tx.eachDoctorSWeekly}
         action={
           <Button asChild variant="outline">
-            <Link href="/admin/dashboard/schedules-management">Office hours</Link>
+            <Link href="/admin/dashboard/schedules-management">{tx.officeHours}</Link>
           </Button>
         }
       />
 
       {settings && (
         <p className="text-sm text-muted-foreground">
-          Office hours {formatClockRange(settings.officeStartTime, settings.officeEndTime)} · {settings.slotDurationMinutes} minutes per patient.
-          Sessions marked <Badge variant="destructive" className="mx-1">outside hours</Badge> are only bookable within office hours.
+          {fmt(tx.hoursSummary, { range: formatClockRange(settings.officeStartTime, settings.officeEndTime), n: settings.slotDurationMinutes })}{" "}
+          {tx.sessionsMarked} <Badge variant="destructive" className="mx-1">{tx.outsideHours}</Badge> {tx.onlyBookable}
         </p>
       )}
 
       <div className="relative w-full sm:max-w-sm">
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Search doctors"
+          placeholder={tx.searchDoctors}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           className="pl-9"
-          aria-label="Search doctors"
+          aria-label={tx.searchDoctors}
         />
       </div>
 
@@ -107,9 +111,9 @@ const DoctorsWeeklyAvailability = () => {
       {isError && (
         <Alert variant="destructive">
           <AlertCircle className="size-4" />
-          <AlertTitle>Couldn&apos;t load doctor schedules</AlertTitle>
+          <AlertTitle>{tx.loadFailed}</AlertTitle>
           <AlertDescription>
-            <Button variant="outline" size="sm" className="mt-2" onClick={() => void refetch()}>Try again</Button>
+            <Button variant="outline" size="sm" className="mt-2" onClick={() => void refetch()}>{tx.tryAgain}</Button>
           </AlertDescription>
         </Alert>
       )}
@@ -122,16 +126,16 @@ const DoctorsWeeklyAvailability = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="min-w-48">Doctor</TableHead>
+                    <TableHead className="min-w-48">{tx.doctor}</TableHead>
                     {WEEKDAYS.map((day) => (
-                      <TableHead key={day.value} className="min-w-24">{day.short}</TableHead>
+                      <TableHead key={day.value} className="min-w-24">{shortDays[day.value]}</TableHead>
                     ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {doctors.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">No doctors found.</TableCell>
+                      <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">{tx.noDoctorsFound}</TableCell>
                     </TableRow>
                   )}
                   {doctors.map((doctor) => (
@@ -153,7 +157,7 @@ const DoctorsWeeklyAvailability = () => {
           <div className="grid gap-3 @xl:grid-cols-2 @4xl:hidden">
             {doctors.length === 0 && (
               <Card className="border-dashed @xl:col-span-2">
-                <CardContent className="py-10 text-center text-sm text-muted-foreground">No doctors found.</CardContent>
+                <CardContent className="py-10 text-center text-sm text-muted-foreground">{tx.noDoctorsFound}</CardContent>
               </Card>
             )}
             {doctors.map((doctor) => (
@@ -166,7 +170,7 @@ const DoctorsWeeklyAvailability = () => {
                       return (
                         <div key={day.value} className="flex items-start gap-3 px-3 py-2">
                           <dt className={`w-10 shrink-0 pt-0.5 text-xs font-semibold uppercase ${daySlots.length ? "" : "text-muted-foreground"}`}>
-                            {day.short}
+                            {shortDays[day.value]}
                           </dt>
                           <dd className="min-w-0 flex-1">{sessionBadges(daySlots, true)}</dd>
                         </div>

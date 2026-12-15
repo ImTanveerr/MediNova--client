@@ -1,44 +1,14 @@
 import DoctorsTable from "@/components/modules/Admin/DoctorsManagement/DoctorsTable";
+import { PageSearchParams, toQueryString } from "@/lib/http/queryString";
 import { getAllSpecialties, getDoctors } from "@/services/doctor.services";
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
 
 const DoctorsManagementPage = async ({
   searchParams,
 }: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+  searchParams: Promise<PageSearchParams>;
 }) => {
-  const queryParamsObjects = await searchParams;
-  /*
-  {
-  searchTerm: "cardio",
-  page: "1",
-  limit: "10",
-  gender: "MALE",
-  "appointFee[gt]": "500",
-}
-  */
-  // ?searchTerm=cardio&page=1&limit=10&gender=MALE&appointFee[gt]=500
-
-  // const queryString = Object.keys(queryParamsObjects).map((key) => `${key}=${queryParamsObjects[key]}`).join("&");
-
-  //if the value is an array, we need to convert it to multiple query params with the same key
-  const queryString = Object.keys(queryParamsObjects)
-    .map((key) => {
-      const value = queryParamsObjects[key];
-      if (value === undefined) {
-        return "";
-      }
-
-      if (Array.isArray(value)) {
-        return value
-          .map((v) => `${encodeURIComponent(key)}=${encodeURIComponent(v)}`)
-          .join("&");
-      }
-
-      return `${encodeURIComponent(key)}=${encodeURIComponent(value)}`;
-    })
-    .filter(Boolean)
-    .join("&");
+  const queryString = toQueryString(await searchParams);
 
   const queryClient = new QueryClient();
 

@@ -1,5 +1,5 @@
-import AdminDashboardContent from "@/components/modules/Dashboord/AdminDashboardContent"
-import DashboardPage from "@/components/modules/Dashboord/DashboardPage"
+import AdminDashboardContent from "@/components/modules/Dashboard/AdminDashboardContent"
+import DashboardPage from "@/components/modules/Dashboard/DashboardPage"
 
 // Uses request cookies for the authenticated API call; never prerender.
 export const dynamic = "force-dynamic"

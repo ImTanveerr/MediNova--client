@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import ConfirmActionDialog from "@/components/shared/ConfirmActionDialog"
 import { FormInput, FormTextarea } from "@/components/shared/form/FormInput"
@@ -32,14 +34,14 @@ type HealthForm = Omit<IPatientHealthData, "id" | "dateOfBirth" | "dietaryPrefer
   maritalStatus: string
 }
 
-const BOOLEAN_FIELDS: { key: keyof HealthForm; label: string }[] = [
-  { key: "hasAllergies", label: "Allergies" },
-  { key: "hasDiabetes", label: "Diabetes" },
-  { key: "smokingStatus", label: "Smoker" },
-  { key: "hasPastSurgeries", label: "Past surgeries" },
-  { key: "pregnancyStatus", label: "Currently pregnant" },
-  { key: "recentAnxiety", label: "Recent anxiety" },
-  { key: "recentDepression", label: "Recent depression" },
+const BOOLEAN_FIELDS: { key: keyof HealthForm; label: "allergies" | "diabetes" | "smoker" | "pastSurgeries" | "pregnant" | "anxiety" | "depression" }[] = [
+  { key: "hasAllergies", label: "allergies" },
+  { key: "hasDiabetes", label: "diabetes" },
+  { key: "smokingStatus", label: "smoker" },
+  { key: "hasPastSurgeries", label: "pastSurgeries" },
+  { key: "pregnancyStatus", label: "pregnant" },
+  { key: "recentAnxiety", label: "anxiety" },
+  { key: "recentDepression", label: "depression" },
 ]
 
 const toForm = (data?: IPatientHealthData | null): HealthForm => ({
@@ -62,6 +64,8 @@ const toForm = (data?: IPatientHealthData | null): HealthForm => ({
 })
 
 const HealthDataForm = ({ initial }: { initial?: IPatientHealthData | null }) => {
+  const p = useT().profile
+  const r = p.records
   const queryClient = useQueryClient()
   const [values, setValues] = useState<HealthForm>(() => toForm(initial))
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -72,9 +76,9 @@ const HealthDataForm = ({ initial }: { initial?: IPatientHealthData | null }) =>
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     const nextErrors: Record<string, string> = {}
-    if (!values.dateOfBirth) nextErrors.dateOfBirth = "Date of birth is required"
-    if (!values.height.trim()) nextErrors.height = "Height is required"
-    if (!values.weight.trim()) nextErrors.weight = "Weight is required"
+    if (!values.dateOfBirth) nextErrors.dateOfBirth = r.dobRequired
+    if (!values.height.trim()) nextErrors.height = r.heightRequired
+    if (!values.weight.trim()) nextErrors.weight = r.weightRequired
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 
@@ -97,7 +101,7 @@ const HealthDataForm = ({ initial }: { initial?: IPatientHealthData | null }) =>
       toast.error(result.message)
       return
     }
-    toast.success("Health data saved")
+    toast.success(r.saved)
     void queryClient.invalidateQueries({ queryKey: ["me"] })
   }
 
@@ -105,25 +109,25 @@ const HealthDataForm = ({ initial }: { initial?: IPatientHealthData | null }) =>
     <Card>
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
         <CardHeader>
-          <CardTitle className="text-base">Health data</CardTitle>
-          <CardDescription>Your doctors see this before your appointment.</CardDescription>
+          <CardTitle className="text-base">{r.dataTitle}</CardTitle>
+          <CardDescription>{r.dataLead}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4 lg:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="hd-gender">Gender</Label>
+              <Label htmlFor="hd-gender">{r.gender}</Label>
               <Select value={values.gender} onValueChange={(v) => set("gender", v as HealthForm["gender"])}>
                 <SelectTrigger id="hd-gender" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="MALE">Male</SelectItem>
-                  <SelectItem value="FEMALE">Female</SelectItem>
-                  <SelectItem value="OTHER">Other</SelectItem>
+                  <SelectItem value="MALE">{p.gender.MALE}</SelectItem>
+                  <SelectItem value="FEMALE">{p.gender.FEMALE}</SelectItem>
+                  <SelectItem value="OTHER">{p.gender.OTHER}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <FormInput id="hd-dob" label="Date of birth" type="date" max={format(new Date(), "yyyy-MM-dd")} value={values.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} error={errors.dateOfBirth} />
+            <FormInput id="hd-dob" label={r.dob} type="date" max={format(new Date(), "yyyy-MM-dd")} value={values.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} error={errors.dateOfBirth} />
             <div className="space-y-1.5">
-              <Label htmlFor="hd-blood">Blood group</Label>
+              <Label htmlFor="hd-blood">{r.bloodGroup}</Label>
               <Select value={values.bloodGroup} onValueChange={(v) => set("bloodGroup", v as HealthForm["bloodGroup"])}>
                 <SelectTrigger id="hd-blood" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -133,33 +137,33 @@ const HealthDataForm = ({ initial }: { initial?: IPatientHealthData | null }) =>
                 </SelectContent>
               </Select>
             </div>
-            <FormInput id="hd-height" label="Height" placeholder={`e.g. 5'8" or 173 cm`} value={values.height} onChange={(e) => set("height", e.target.value)} error={errors.height} />
-            <FormInput id="hd-weight" label="Weight" placeholder="e.g. 68 kg" value={values.weight} onChange={(e) => set("weight", e.target.value)} error={errors.weight} />
-            <FormInput id="hd-marital" label="Marital status" placeholder="Optional" value={values.maritalStatus} onChange={(e) => set("maritalStatus", e.target.value)} />
+            <FormInput id="hd-height" label={r.height} placeholder={r.heightPlaceholder} value={values.height} onChange={(e) => set("height", e.target.value)} error={errors.height} />
+            <FormInput id="hd-weight" label={r.weight} placeholder={r.weightPlaceholder} value={values.weight} onChange={(e) => set("weight", e.target.value)} error={errors.weight} />
+            <FormInput id="hd-marital" label={r.marital} placeholder={r.optional} value={values.maritalStatus} onChange={(e) => set("maritalStatus", e.target.value)} />
           </div>
 
           <fieldset className="space-y-3">
-            <legend className="mb-3 text-sm font-medium">Conditions</legend>
+            <legend className="mb-3 text-sm font-medium">{r.conditions}</legend>
             <div className="grid grid-cols-2 gap-x-3 gap-y-3 rounded-xl border bg-muted/30 p-3 sm:p-4 lg:grid-cols-4">
               {BOOLEAN_FIELDS.map(({ key, label }) => (
                 <label key={key} className="flex cursor-pointer items-center gap-2 text-sm">
                   <Checkbox checked={values[key] as boolean} onCheckedChange={(checked) => set(key, checked === true)} />
-                  {label}
+                  {r[label]}
                 </label>
               ))}
             </div>
           </fieldset>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormTextarea id="hd-diet" label="Dietary preferences" rows={2} placeholder="Optional" value={values.dietaryPreferences} onChange={(e) => set("dietaryPreferences", e.target.value)} />
-            <FormTextarea id="hd-immunization" label="Immunization status" rows={2} placeholder="Optional" value={values.immunizationStatus} onChange={(e) => set("immunizationStatus", e.target.value)} />
-            <FormTextarea id="hd-mental" label="Mental health history" rows={2} placeholder="Optional" className="sm:col-span-2" value={values.mentalHealthHistory} onChange={(e) => set("mentalHealthHistory", e.target.value)} />
+            <FormTextarea id="hd-diet" label={r.diet} rows={2} placeholder={r.optional} value={values.dietaryPreferences} onChange={(e) => set("dietaryPreferences", e.target.value)} />
+            <FormTextarea id="hd-immunization" label={r.immunization} rows={2} placeholder={r.optional} value={values.immunizationStatus} onChange={(e) => set("immunizationStatus", e.target.value)} />
+            <FormTextarea id="hd-mental" label={r.mental} rows={2} placeholder={r.optional} className="sm:col-span-2" value={values.mentalHealthHistory} onChange={(e) => set("mentalHealthHistory", e.target.value)} />
           </div>
         </CardContent>
         <CardFooter className="justify-end border-t pt-6">
           <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
             {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Save health data
+            {r.save}
           </Button>
         </CardFooter>
       </form>
@@ -170,6 +174,8 @@ const HealthDataForm = ({ initial }: { initial?: IPatientHealthData | null }) =>
 const MAX_REPORTS_PER_UPLOAD = 5
 
 const MedicalReports = ({ reports }: { reports: IMedicalReport[] }) => {
+  const p = useT().profile
+  const r = p.records
   const queryClient = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
   const [deleting, setDeleting] = useState<IMedicalReport | null>(null)
@@ -178,7 +184,7 @@ const MedicalReports = ({ reports }: { reports: IMedicalReport[] }) => {
   const handleUpload = async (files: FileList | null) => {
     if (!files?.length) return
     if (files.length > MAX_REPORTS_PER_UPLOAD) {
-      toast.error(`Upload up to ${MAX_REPORTS_PER_UPLOAD} files at a time`)
+      toast.error(fmt(r.tooMany, { n: MAX_REPORTS_PER_UPLOAD }))
       return
     }
     const formData = new FormData()
@@ -190,7 +196,7 @@ const MedicalReports = ({ reports }: { reports: IMedicalReport[] }) => {
       toast.error(result.message)
       return
     }
-    toast.success(files.length === 1 ? "Report uploaded" : `${files.length} reports uploaded`)
+    toast.success(files.length === 1 ? r.uploadedOne : fmt(r.uploadedMany, { n: files.length }))
     void queryClient.invalidateQueries({ queryKey: ["me"] })
   }
 
@@ -198,12 +204,12 @@ const MedicalReports = ({ reports }: { reports: IMedicalReport[] }) => {
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-2">
         <div className="space-y-1.5">
-          <CardTitle className="text-base">Medical reports</CardTitle>
-          <CardDescription>Lab results, scans and other documents (PDF, JPG, PNG or WebP, up to 10 MB each).</CardDescription>
+          <CardTitle className="text-base">{r.reportsTitle}</CardTitle>
+          <CardDescription>{r.reportsLead}</CardDescription>
         </div>
         <Button size="sm" onClick={() => fileRef.current?.click()} disabled={isPending}>
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-          {isPending ? "Uploading..." : "Upload"}
+          {isPending ? r.uploading : r.upload}
         </Button>
         <input
           ref={fileRef}
@@ -211,7 +217,7 @@ const MedicalReports = ({ reports }: { reports: IMedicalReport[] }) => {
           multiple
           accept="application/pdf,image/jpeg,image/png,image/webp"
           className="sr-only"
-          aria-label="Upload medical reports"
+          aria-label={r.uploadLabel}
           onChange={(event) => {
             void handleUpload(event.target.files)
             event.target.value = ""
@@ -220,7 +226,7 @@ const MedicalReports = ({ reports }: { reports: IMedicalReport[] }) => {
       </CardHeader>
       <CardContent>
         {reports.length === 0 ? (
-          <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">No reports uploaded yet.</p>
+          <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">{r.none}</p>
         ) : (
           <ul className="divide-y rounded-lg border">
             {reports.map((report) => (
@@ -230,9 +236,9 @@ const MedicalReports = ({ reports }: { reports: IMedicalReport[] }) => {
                   <a href={`/api/reports/${report.id}`} target="_blank" rel="noopener noreferrer" className="block truncate text-sm font-medium hover:underline">
                     {report.reportName}
                   </a>
-                  {report.createdAt && <p className="text-xs text-muted-foreground">Uploaded {formatDate(report.createdAt)}</p>}
+                  {report.createdAt && <p className="text-xs text-muted-foreground">{fmt(r.uploadedOn, { date: formatDate(report.createdAt) })}</p>}
                 </div>
-                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={() => setDeleting(report)} aria-label={`Delete ${report.reportName}`}>
+                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={() => setDeleting(report)} aria-label={fmt(r.deleteLabel, { name: report.reportName })}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </li>
@@ -244,31 +250,33 @@ const MedicalReports = ({ reports }: { reports: IMedicalReport[] }) => {
       <ConfirmActionDialog
         open={!!deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Delete report"
-        description={<>Delete <strong>{deleting?.reportName}</strong>? This cannot be undone.</>}
-        confirmLabel="Delete"
-        pendingLabel="Deleting..."
+        title={r.deleteTitle}
+        description={fmt(r.deleteBody, { name: deleting?.reportName ?? "" })}
+        confirmLabel={r.delete}
+        pendingLabel={r.deleting}
         destructive
         action={async () => {
           const formData = new FormData()
           formData.append("data", JSON.stringify({ medicalReports: [{ shouldDelete: true, reportId: deleting!.id }] }))
           const result = await updateMyPatientProfileAction(formData)
-          return result.success ? { success: true as const, message: "Report deleted" } : result
+          return result.success ? { success: true as const, message: r.deleted } : result
         }}
         invalidateKeys={[["me"]]}
-        successMessage="Report deleted"
+        successMessage={r.deleted}
       />
     </Card>
   )
 }
 
 const HealthRecords = () => {
+  const p = useT().profile
+  const r = p.records
   const { data: response, isLoading, error } = useQuery({ queryKey: ["me"], queryFn: getMe })
   const patient = response?.data?.patient
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader title="Health Records" description="Your health data and medical reports, shared with the doctors you book." />
+      <PageHeader title={r.title} description={r.lead} />
       {isLoading && <Skeleton className="h-96 rounded-xl" />}
       {(error || (!isLoading && !patient)) && <QueryError />}
       {patient && (

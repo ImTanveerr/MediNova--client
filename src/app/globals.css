@@ -65,13 +65,6 @@
   letter-spacing: normal;
 }
 
-/* Homepage hero: slow shimmer across the gradient headline. */
-@keyframes hero-shine {
-  to {
-    background-position: 200% center;
-  }
-}
-
 /* Homepage hero entrance — pure CSS, so it runs on first paint without waiting for JavaScript.
    The global reduced-motion rule above shortens these to (almost) nothing. */
 @keyframes hero-rise {
@@ -125,12 +118,41 @@
   animation: heartbeat-draw 5s ease-in-out infinite;
 }
 
-/* Photo hero: a very slow zoom on the background photo (transform only). */
-@keyframes hero-zoom {
-  from {
-    transform: scale(1.08);
+/* Hero medical illustration: slow orbit (icons counter-rotate to stay upright) and a heartbeat. */
+@keyframes med-orbit {
+  to {
+    transform: rotate(360deg);
   }
 }
-.hero-zoom {
-  animation: hero-zoom 14s ease-out both;
+.med-orbit {
+  animation: med-orbit 60s linear infinite;
+}
+.med-orbit-item {
+  animation: med-orbit 60s linear infinite reverse;
+}
+@keyframes med-heartbeat {
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.08);
+  }
+  28% {
+    transform: scale(1.03);
+  }
+}
+.med-heartbeat {
+  animation: med-heartbeat 1.6s ease-in-out infinite;
+}
+
+/* Journey arrows: dashes flow toward the next step. */
+@keyframes journey-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+.journey-flow {
+  animation: journey-flow 1.2s linear infinite;
 }

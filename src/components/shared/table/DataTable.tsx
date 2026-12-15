@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n/I18nProvider";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -91,6 +92,7 @@ const DataTable = <TData,>({
   filters,
   meta,
 }: DataTableProps<TData>) => {
+  const tt = useT().dash;
   const [hasHydrated, setHasHydrated] = useState(false);
 
   useEffect(() => {
@@ -104,14 +106,14 @@ const DataTable = <TData,>({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="h-8 w-8 shrink-0 p-0">
-            <span className="sr-only">Open Menu</span>
+            <span className="sr-only">{tt.table.openMenu}</span>
             <MoreHorizontal className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {actions.onView && <DropdownMenuItem onClick={() => actions.onView?.(rowData)}>View</DropdownMenuItem>}
-          {actions.onEdit && <DropdownMenuItem onClick={() => actions.onEdit?.(rowData)}>Edit</DropdownMenuItem>}
-          {actions.onDelete && <DropdownMenuItem onClick={() => actions.onDelete?.(rowData)}>Delete</DropdownMenuItem>}
+          {actions.onView && <DropdownMenuItem onClick={() => actions.onView?.(rowData)}>{tt.table.view}</DropdownMenuItem>}
+          {actions.onEdit && <DropdownMenuItem onClick={() => actions.onEdit?.(rowData)}>{tt.table.edit}</DropdownMenuItem>}
+          {actions.onDelete && <DropdownMenuItem onClick={() => actions.onDelete?.(rowData)}>{tt.table.delete}</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
     ) : null;
@@ -121,7 +123,7 @@ const DataTable = <TData,>({
         ...columns,
         {
           id: "actions",
-          header: "Actions",
+          header: tt.table.actions,
           enableSorting: false,
           cell: ({ row }) => renderActionsMenu(row.original),
         },
@@ -181,7 +183,7 @@ const DataTable = <TData,>({
       <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
         <Inbox className="h-5 w-5" />
       </span>
-      <p className="text-sm text-muted-foreground">{emptyMessage || "No data available."}</p>
+      <p className="text-sm text-muted-foreground">{emptyMessage || tt.table.noData}</p>
     </div>
   );
 
@@ -306,10 +308,10 @@ const DataTable = <TData,>({
       <div className="@3xl:hidden">
         {sorting && sortableColumns.length > 0 && rows.length > 1 && (
           <div className="mb-3 flex items-center justify-end gap-2 text-sm text-muted-foreground">
-            <span className="shrink-0">Sort by</span>
+            <span className="shrink-0">{tt.table.sortBy}</span>
             <Select value={sortSelectValue} onValueChange={onSortSelect} disabled={hydratedIsLoading}>
-              <SelectTrigger className="h-9 w-auto min-w-40 bg-card" aria-label="Sort by">
-                <SelectValue placeholder="Default" />
+              <SelectTrigger className="h-9 w-auto min-w-40 bg-card" aria-label={tt.table.sortBy}>
+                <SelectValue placeholder={tt.table.sortDefault} />
               </SelectTrigger>
               <SelectContent align="end">
                 {sortableColumns.flatMap((column) => {

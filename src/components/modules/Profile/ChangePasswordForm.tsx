@@ -1,4 +1,5 @@
 "use client"
+import { useT } from "@/i18n/I18nProvider"
 
 import { FormInput } from "@/components/shared/form/FormInput"
 import PageHeader from "@/components/shared/PageHeader"
@@ -14,6 +15,7 @@ import { toast } from "sonner"
 const empty = { currentPassword: "", newPassword: "", confirmPassword: "" }
 
 const ChangePasswordForm = () => {
+  const t = useT().profile.password
   const router = useRouter()
   const [values, setValues] = useState(empty)
   const [errors, setErrors] = useState<Partial<typeof empty>>({})
@@ -27,10 +29,10 @@ const ChangePasswordForm = () => {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     const nextErrors: Partial<typeof empty> = {}
-    if (!values.currentPassword) nextErrors.currentPassword = "Enter your current password"
-    if (values.newPassword.length < 8) nextErrors.newPassword = "Use at least 8 characters"
-    else if (values.newPassword === values.currentPassword) nextErrors.newPassword = "New password must be different"
-    if (values.confirmPassword !== values.newPassword) nextErrors.confirmPassword = "Passwords don't match"
+    if (!values.currentPassword) nextErrors.currentPassword = t.needCurrent
+    if (values.newPassword.length < 8) nextErrors.newPassword = t.tooShort
+    else if (values.newPassword === values.currentPassword) nextErrors.newPassword = t.same
+    if (values.confirmPassword !== values.newPassword) nextErrors.confirmPassword = t.mismatch
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 
@@ -40,7 +42,7 @@ const ChangePasswordForm = () => {
       return
     }
 
-    toast.success("Password changed. Other devices have been signed out.")
+    toast.success(t.changed)
     setValues(empty)
     router.refresh()
   }
@@ -49,27 +51,27 @@ const ChangePasswordForm = () => {
 
   return (
     <div className="mx-auto max-w-lg">
-      <PageHeader title="Change Password" description="Choose a strong password you don't use anywhere else." />
+      <PageHeader title={t.title} description={t.lead} />
 
       <Card>
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
           <CardHeader>
-            <CardTitle className="text-base">Update your password</CardTitle>
-            <CardDescription>Changing it signs you out on every other device.</CardDescription>
+            <CardTitle className="text-base">{t.cardTitle}</CardTitle>
+            <CardDescription>{t.cardLead}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <FormInput id="currentPassword" label="Current password" type={type} autoComplete="current-password" value={values.currentPassword} onChange={set("currentPassword")} error={errors.currentPassword} />
-            <FormInput id="newPassword" label="New password" type={type} autoComplete="new-password" value={values.newPassword} onChange={set("newPassword")} error={errors.newPassword} hint="At least 8 characters" />
-            <FormInput id="confirmPassword" label="Confirm new password" type={type} autoComplete="new-password" value={values.confirmPassword} onChange={set("confirmPassword")} error={errors.confirmPassword} />
+            <FormInput id="currentPassword" label={t.current} type={type} autoComplete="current-password" value={values.currentPassword} onChange={set("currentPassword")} error={errors.currentPassword} />
+            <FormInput id="newPassword" label={t.new} type={type} autoComplete="new-password" value={values.newPassword} onChange={set("newPassword")} error={errors.newPassword} hint={t.newHint} />
+            <FormInput id="confirmPassword" label={t.confirm} type={type} autoComplete="new-password" value={values.confirmPassword} onChange={set("confirmPassword")} error={errors.confirmPassword} />
             <Button type="button" variant="ghost" size="sm" className="px-0" onClick={() => setShowPasswords((v) => !v)}>
               {showPasswords ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              {showPasswords ? "Hide passwords" : "Show passwords"}
+              {showPasswords ? t.hide : t.show}
             </Button>
           </CardContent>
           <CardFooter className="mt-2">
             <Button type="submit" className="w-full" disabled={isPending}>
               {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isPending ? "Updating..." : "Change password"}
+              {isPending ? t.updating : t.submit}
             </Button>
           </CardFooter>
         </form>

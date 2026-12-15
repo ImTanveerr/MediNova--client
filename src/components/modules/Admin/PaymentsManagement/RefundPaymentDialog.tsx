@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -19,6 +21,7 @@ interface RefundPaymentDialogProps {
 }
 
 const RefundForm = ({ payment, onDone }: { payment: IAdminPayment; onDone: () => void }) => {
+  const tx = useT().mgmt.refund
   const queryClient = useQueryClient()
   const appointmentActive = ["SCHEDULED", "INPROGRESS"].includes(payment.appointment.status)
   const visitHappened = payment.appointment.status === "COMPLETED"
@@ -51,10 +54,10 @@ const RefundForm = ({ payment, onDone }: { payment: IAdminPayment; onDone: () =>
     <>
       <div className="space-y-4">
         <p className="text-sm">
-          Refund <strong>{formatCurrency(payment.amount)}</strong> to <strong>{payment.appointment.patient.name}</strong>.{" "}
+          {fmt(tx.refundTo, { amount: formatCurrency(payment.amount), name: payment.appointment.patient.name })}{" "}
           {isCard
-            ? "Stripe returns the full amount to the card they paid with; this can't be undone."
-            : "They paid in cash, so hand the money back at the counter. This only records the refund."}
+            ? tx.stripeReturnsFullAmount
+            : tx.theyPaidCashSo}
         </p>
 
         <div className="space-y-2">
@@ -63,10 +66,10 @@ const RefundForm = ({ payment, onDone }: { payment: IAdminPayment; onDone: () =>
             id="refund-reason"
             value={reason}
             maxLength={300}
-            placeholder="e.g. Doctor unavailable, patient cancelled in time"
+            placeholder={tx.eGDoctorUnavailable}
             onChange={(event) => setReason(event.target.value)}
           />
-          <p className="text-xs text-muted-foreground">The patient sees this in the refund email.</p>
+          <p className="text-xs text-muted-foreground">{tx.patientSeesRefundEmail}</p>
         </div>
 
         {appointmentActive && (
@@ -77,9 +80,9 @@ const RefundForm = ({ payment, onDone }: { payment: IAdminPayment; onDone: () =>
               className="mt-0.5"
             />
             <span>
-              Also cancel the appointment
+              {tx.alsoCancelAppointment}
               <span className="block text-xs text-muted-foreground">
-                Frees the serial and emails the patient. Leave unticked to keep the visit booked (it will show as refunded).
+                {tx.cancelHint}
               </span>
             </span>
           </label>
@@ -87,9 +90,9 @@ const RefundForm = ({ payment, onDone }: { payment: IAdminPayment; onDone: () =>
       </div>
 
       <DialogFooter>
-        <Button variant="outline" onClick={onDone} disabled={isPending}>Back</Button>
+        <Button variant="outline" onClick={onDone} disabled={isPending}>{tx.back}</Button>
         <Button variant="destructive" onClick={() => void submit()} disabled={isPending || reasonMissing}>
-          {isPending ? "Refunding..." : `Refund ${formatCurrency(payment.amount)}`}
+          {isPending ? tx.refunding : `Refund ${formatCurrency(payment.amount)}`}
         </Button>
       </DialogFooter>
     </>
@@ -97,16 +100,19 @@ const RefundForm = ({ payment, onDone }: { payment: IAdminPayment; onDone: () =>
 }
 
 /** Full refund: through Stripe for card payments, recorded only for cash. */
-const RefundPaymentDialog = ({ payment, onOpenChange }: RefundPaymentDialogProps) => (
+const RefundPaymentDialog = ({ payment, onOpenChange }: RefundPaymentDialogProps) => {
+  const tx = useT().mgmt.refund
+  return (
   <Dialog open={!!payment} onOpenChange={onOpenChange}>
     <DialogContent className="sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>Refund payment</DialogTitle>
-        <DialogDescription>Full refunds only. The patient is emailed when it&apos;s done.</DialogDescription>
+        <DialogTitle>{tx.refundPayment}</DialogTitle>
+        <DialogDescription>{tx.fullRefundsOnlyPatient}</DialogDescription>
       </DialogHeader>
       {payment && <RefundForm key={payment.id} payment={payment} onDone={() => onOpenChange(false)} />}
     </DialogContent>
   </Dialog>
-)
+  )
+}
 
 export default RefundPaymentDialog

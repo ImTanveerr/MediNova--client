@@ -1,5 +1,8 @@
 "use client"
 
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
+import { LabResultsButton } from "@/components/shared/LabResults"
 import { LabReportLink, LabTestStatusBadge } from "@/components/shared/LabTestStatus"
 import PageHeader from "@/components/shared/PageHeader"
 import { QueryError } from "@/components/shared/QueryStatus"
@@ -26,6 +29,7 @@ const MAX_ATTEMPTS = 8
 
 /** After Stripe sends the patient back: confirm the payment (polls briefly while Stripe settles). */
 const PaymentConfirmation = ({ sessionId }: { sessionId: string }) => {
+  const m = useT().lab.mine
   const queryClient = useQueryClient()
   const attempts = useRef(0)
 
@@ -54,8 +58,8 @@ const PaymentConfirmation = ({ sessionId }: { sessionId: string }) => {
     return (
       <Alert className="border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100">
         <CheckCircle2 className="h-4 w-4" />
-        <AlertTitle>Payment received: {formatCurrency(data.payment?.amount)}</AlertTitle>
-        <AlertDescription>Your tests are paid. Show your prescription at the lab when you go for the tests.</AlertDescription>
+        <AlertTitle>{fmt(m.paidTitle, { amount: formatCurrency(data.payment?.amount) })}</AlertTitle>
+        <AlertDescription>{m.paidText}</AlertDescription>
       </Alert>
     )
   }
@@ -63,8 +67,8 @@ const PaymentConfirmation = ({ sessionId }: { sessionId: string }) => {
     return (
       <Alert variant="destructive">
         <XCircle className="h-4 w-4" />
-        <AlertTitle>Couldn&apos;t confirm the payment</AlertTitle>
-        <AlertDescription>{(error as Error).message}. If you were charged, it will show here shortly.</AlertDescription>
+        <AlertTitle>{m.confirmFailed}</AlertTitle>
+        <AlertDescription>{fmt(m.confirmFailedText, { message: (error as Error).message })}</AlertDescription>
       </Alert>
     )
   }
@@ -72,22 +76,24 @@ const PaymentConfirmation = ({ sessionId }: { sessionId: string }) => {
   return (
     <Alert>
       {gaveUp ? <Info className="h-4 w-4" /> : <Loader2 className="h-4 w-4 animate-spin" />}
-      <AlertTitle>{gaveUp ? "Payment is still processing" : "Confirming your payment…"}</AlertTitle>
+      <AlertTitle>{gaveUp ? m.processing : m.confirming}</AlertTitle>
       <AlertDescription>
-        {gaveUp ? "Stripe hasn't confirmed it yet. Refresh this page in a minute." : "This usually takes a few seconds."}
+        {gaveUp ? m.processingText : m.confirmingText}
       </AlertDescription>
     </Alert>
   )
 }
 
 const StatusBadge = ({ order }: { order: IDiagnosticOrder }) => {
-  if (order.status === "PAID") return <Badge className="bg-emerald-600 text-white">Paid</Badge>
-  if (order.status === "REFUNDED") return <Badge variant="secondary">Refunded</Badge>
-  if (order.status === "UNPAID") return <Badge className="bg-amber-500 text-white">Unpaid</Badge>
-  return <Badge variant="outline">Pay at the lab</Badge>
+  const st = useT().lab.mine.status
+  if (order.status === "PAID") return <Badge className="bg-emerald-600 text-white">{st.PAID}</Badge>
+  if (order.status === "REFUNDED") return <Badge variant="secondary">{st.REFUNDED}</Badge>
+  if (order.status === "UNPAID") return <Badge className="bg-amber-500 text-white">{st.UNPAID}</Badge>
+  return <Badge variant="outline">{st.AT_LAB}</Badge>
 }
 
 const OrderCard = ({ order, onPay, paying }: { order: IDiagnosticOrder; onPay: () => void; paying: boolean }) => {
+  const m = useT().lab.mine
   const canPay = order.status === "UNPAID" && order.total > 0
   return (
     <Card className="gap-0 overflow-hidden py-0">
@@ -95,7 +101,7 @@ const OrderCard = ({ order, onPay, paying }: { order: IDiagnosticOrder; onPay: (
         <div className="min-w-0">
           <p className="font-semibold">{dr(order.doctor.name)}</p>
           <p className="text-sm text-muted-foreground">
-            {order.doctor.designation ? `${order.doctor.designation} · ` : ""}Prescribed {formatDate(order.prescribedAt)}
+            {order.doctor.designation ? `${order.doctor.designation} · ` : ""}{fmt(m.prescribed, { date: formatDate(order.prescribedAt) })}
           </p>
         </div>
         <StatusBadge order={order} />
@@ -103,12 +109,12 @@ const OrderCard = ({ order, onPay, paying }: { order: IDiagnosticOrder; onPay: (
 
       <CardContent className="px-0">
         <table className="w-full text-sm">
-          <caption className="sr-only">Tests prescribed by {dr(order.doctor.name)} on {formatDate(order.prescribedAt)}</caption>
+          <caption className="sr-only">{fmt(m.caption, { doctor: dr(order.doctor.name), date: formatDate(order.prescribedAt) })}</caption>
           <thead>
             <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
               <th scope="col" className="w-10 px-4 py-2 font-medium sm:px-6">#</th>
-              <th scope="col" className="py-2 font-medium">Test</th>
-              <th scope="col" className="px-4 py-2 text-right font-medium sm:px-6">Price</th>
+              <th scope="col" className="py-2 font-medium">{m.test}</th>
+              <th scope="col" className="px-4 py-2 text-right font-medium sm:px-6">{m.price}</th>
             </tr>
           </thead>
           <tbody>
@@ -123,11 +129,12 @@ const OrderCard = ({ order, onPay, paying }: { order: IDiagnosticOrder; onPay: (
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                       <LabTestStatusBadge status={test.status} />
                       {test.hasReport && <LabReportLink testId={test.id} />}
+                      {test.results?.length ? <LabResultsButton testName={test.name} results={test.results} enteredAt={test.resultsEnteredAt} /> : null}
                     </div>
                   )}
                 </td>
                 <td className="px-4 py-3 text-right align-top tabular-nums sm:px-6">
-                  {test.price !== null ? formatCurrency(test.price) : <span className="text-xs text-muted-foreground">At the lab</span>}
+                  {test.price !== null ? formatCurrency(test.price) : <span className="text-xs text-muted-foreground">{m.atLab}</span>}
                 </td>
               </tr>
             ))}
@@ -135,7 +142,7 @@ const OrderCard = ({ order, onPay, paying }: { order: IDiagnosticOrder; onPay: (
           <tfoot>
             <tr className="border-t bg-muted/20">
               <th scope="row" colSpan={2} className="px-4 py-3 text-left font-semibold sm:px-6">
-                Total{order.tests.length > 1 ? ` (${order.tests.length - order.unpricedCount} tests)` : ""}
+                {order.tests.length > 1 ? fmt(m.totalTests, { n: order.tests.length - order.unpricedCount }) : m.total}
               </th>
               <td className="px-4 py-3 text-right text-base font-bold tabular-nums sm:px-6">{formatCurrency(order.total)}</td>
             </tr>
@@ -143,7 +150,7 @@ const OrderCard = ({ order, onPay, paying }: { order: IDiagnosticOrder; onPay: (
         </table>
         {order.unpricedCount > 0 && (
           <p className="border-t px-4 py-2 text-xs text-muted-foreground sm:px-6">
-            {order.unpricedCount} test(s) from an older prescription have no listed price. Pay for them at the lab.
+            {fmt(m.unpriced, { n: order.unpricedCount })}
           </p>
         )}
       </CardContent>
@@ -155,31 +162,31 @@ const OrderCard = ({ order, onPay, paying }: { order: IDiagnosticOrder; onPay: (
               {order.status === "PAID" ? (
                 <p className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400">
                   <CheckCircle2 className="size-4" />
-                  Paid {formatCurrency(order.payment?.amount ?? order.total)}
-                  {order.payment?.paidAt ? ` on ${formatDate(order.payment.paidAt)}` : ""}
-                  {order.payment?.method === "CARD" ? " by card" : order.payment?.method === "CASH" ? " in cash" : ""}
+                  {fmt(m.paidLine, { amount: formatCurrency(order.payment?.amount ?? order.total) })}
+                  {order.payment?.paidAt ? fmt(m.on, { date: formatDate(order.payment.paidAt) }) : ""}
+                  {order.payment?.method === "CARD" ? m.byCard : order.payment?.method === "CASH" ? m.inCash : ""}
                 </p>
               ) : (
                 <p className="flex items-center gap-1.5 text-sm text-violet-700 dark:text-violet-300">
                   <RotateCcw className="size-4" />
-                  Refunded {formatCurrency(order.payment?.amount ?? order.total)}
-                  {order.payment?.refundedAt ? ` on ${formatDate(order.payment.refundedAt)}` : ""}
+                  {fmt(m.refundedLine, { amount: formatCurrency(order.payment?.amount ?? order.total) })}
+                  {order.payment?.refundedAt ? fmt(m.on, { date: formatDate(order.payment.refundedAt) }) : ""}
                   {order.payment?.refundReason ? ` · ${order.payment.refundReason}` : ""}
                 </p>
               )}
               <Button asChild variant="outline" size="sm">
                 <a href={`/api/test-invoices/${encodeURIComponent(order.prescriptionId)}`} target="_blank" rel="noopener noreferrer">
                   <FileText className="size-4" />
-                  Invoice
+                  {m.invoice}
                 </a>
               </Button>
             </>
           ) : (
             <>
-              <p className="text-sm text-muted-foreground">Pay online now, or at the lab when you go for the tests.</p>
+              <p className="text-sm text-muted-foreground">{m.payHint}</p>
               <Button onClick={onPay} disabled={paying}>
                 {paying ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
-                {paying ? "Opening payment…" : `Pay ${formatCurrency(order.total)}`}
+                {paying ? m.opening : fmt(m.pay, { amount: formatCurrency(order.total) })}
               </Button>
             </>
           )}
@@ -190,6 +197,7 @@ const OrderCard = ({ order, onPay, paying }: { order: IDiagnosticOrder; onPay: (
 }
 
 const MyDiagnosticTests = ({ sessionId, cancelled }: { sessionId?: string; cancelled?: boolean }) => {
+  const m = useT().lab.mine
   const router = useRouter()
   const [payingFor, setPayingFor] = useState<string | null>(null)
   const { data: response, isLoading, error, refetch, isRefetching } = useQuery({
@@ -198,9 +206,11 @@ const MyDiagnosticTests = ({ sessionId, cancelled }: { sessionId?: string; cance
   })
   const orders = response?.data ?? []
 
+  // Shown once when Stripe sends the patient back without paying.
+  const cancelledText = m.cancelled
   useEffect(() => {
-    if (cancelled) toast.info("Payment cancelled. You haven't been charged.")
-  }, [cancelled])
+    if (cancelled) toast.info(cancelledText)
+  }, [cancelled, cancelledText])
 
   const payMutation = useMutation({ mutationFn: payForTestsAction })
   const pay = async (prescriptionId: string) => {
@@ -208,7 +218,7 @@ const MyDiagnosticTests = ({ sessionId, cancelled }: { sessionId?: string; cance
     const result = await payMutation.mutateAsync(prescriptionId)
     if (!result.success || !result.data.paymentUrl) {
       setPayingFor(null)
-      toast.error(result.success ? "Couldn't open the payment page" : result.message)
+      toast.error(result.success ? m.openFailed : result.message)
       return
     }
     window.location.assign(result.data.paymentUrl)
@@ -220,11 +230,11 @@ const MyDiagnosticTests = ({ sessionId, cancelled }: { sessionId?: string; cance
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
-        title="Diagnostic Tests"
-        description="Tests your doctors prescribed, what each costs, payment, and your reports."
+        title={m.title}
+        description={m.lead}
         action={
           sessionId || cancelled ? (
-            <Button variant="outline" size="sm" onClick={() => router.replace("/dashboard/diagnostics")}>Dismiss</Button>
+            <Button variant="outline" size="sm" onClick={() => router.replace("/dashboard/diagnostics")}>{m.dismiss}</Button>
           ) : undefined
         }
       />
@@ -244,11 +254,11 @@ const MyDiagnosticTests = ({ sessionId, cancelled }: { sessionId?: string; cance
           <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
             <FlaskConical className="size-10 text-muted-foreground" />
             <div>
-              <p className="font-medium">No tests prescribed yet</p>
-              <p className="text-sm text-muted-foreground">When a doctor orders tests for you, they&apos;ll appear here with their prices.</p>
+              <p className="font-medium">{m.emptyTitle}</p>
+              <p className="text-sm text-muted-foreground">{m.emptyText}</p>
             </div>
             <Button asChild variant="outline" size="sm">
-              <Link href="/dashboard/my-prescriptions">View my prescriptions</Link>
+              <Link href="/dashboard/my-prescriptions">{m.viewPrescriptions}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -258,11 +268,11 @@ const MyDiagnosticTests = ({ sessionId, cancelled }: { sessionId?: string; cance
         <>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className={cn("rounded-xl border p-4", toPay > 0 && "border-amber-300 bg-amber-50/60 dark:border-amber-900 dark:bg-amber-950/20")}>
-              <p className="text-sm text-muted-foreground">To pay</p>
+              <p className="text-sm text-muted-foreground">{m.toPay}</p>
               <p className="text-2xl font-bold tabular-nums">{formatCurrency(toPay)}</p>
             </div>
             <div className="rounded-xl border p-4">
-              <p className="text-sm text-muted-foreground">Paid</p>
+              <p className="text-sm text-muted-foreground">{m.paid}</p>
               <p className="text-2xl font-bold tabular-nums">{formatCurrency(paid)}</p>
             </div>
           </div>

@@ -1,15 +1,17 @@
 import BookAppointmentModal from "@/components/modules/Patient/Appointments/BookAppointmentModal"
+import RatingBreakdown from "@/components/shared/RatingBreakdown"
 import RatingStars from "@/components/shared/RatingStars"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { getCurrentUser } from "@/lib/currentUser"
+import { getCurrentUser } from "@/lib/auth/currentUser"
 import { formatClockRange, formatDateKey, sortSlots, weekdayLabel } from "@/lib/clinicTime"
 import { formatCurrency } from "@/lib/format"
 import { getPublicDoctorById } from "@/services/doctor.services"
+import { getDoctorReviewData } from "@/services/public.services"
 import { type IPublicDoctorProfile } from "@/types/doctor.types"
 import { format } from "date-fns"
-import { ArrowLeft, BadgeCheck, Briefcase, CalendarClock, GraduationCap, MapPin, ShieldCheck, Star, Ticket } from "lucide-react"
+import { ArrowLeft, BadgeCheck, MessageSquareReply, Briefcase, CalendarClock, GraduationCap, MapPin, ShieldCheck, Star, Ticket } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -46,7 +48,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 const ConsultationDoctorByIdPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params
-  const [{ doctor, error, missing }, currentUser, t] = await Promise.all([loadDoctor(id), getCurrentUser(), getT()])
+  const [{ doctor, error, missing }, currentUser, t, reviewData] = await Promise.all([loadDoctor(id), getCurrentUser(), getT(), getDoctorReviewData(id)])
   const p = t.consult.profile
 
   if (missing) notFound()
@@ -85,7 +87,7 @@ const ConsultationDoctorByIdPage = async ({ params }: { params: Promise<{ id: st
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           {/* Profile header */}
-          <div className="overflow-hidden rounded-3xl border border-border/70 bg-card">
+          <div className="overflow-hidden rounded-[1.75rem] bg-card ring-1 ring-border">
             <div className="h-28 bg-panel sm:h-32" aria-hidden="true" />
             <div className="px-6 pb-6">
               <div className="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-start">
@@ -131,7 +133,7 @@ const ConsultationDoctorByIdPage = async ({ params }: { params: Promise<{ id: st
           </div>
 
           {/* About */}
-          <div className="rounded-3xl border border-border/70 bg-card p-6">
+          <div className="rounded-[1.75rem] bg-card ring-1 ring-border p-6">
             <h2 className="mb-4 text-lg font-semibold">{p.credentials}</h2>
             <ul className="grid gap-4 sm:grid-cols-2">
               <li className="flex gap-3">
@@ -154,7 +156,7 @@ const ConsultationDoctorByIdPage = async ({ params }: { params: Promise<{ id: st
           </div>
 
           {/* Reviews */}
-          <div className="rounded-3xl border border-border/70 bg-card p-6">
+          <div className="rounded-[1.75rem] bg-card ring-1 ring-border p-6">
             <div className="mb-4 flex items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">{p.patientReviews}</h2>
               {rating > 0 && (
@@ -164,6 +166,9 @@ const ConsultationDoctorByIdPage = async ({ params }: { params: Promise<{ id: st
                 </div>
               )}
             </div>
+            {reviewData.summary && reviewData.summary.count > 0 && (
+              <RatingBreakdown summary={reviewData.summary} className="mb-6 border-b pb-6" />
+            )}
             {doctor.reviews.length === 0 ? (
               <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">{p.noReviews}</p>
             ) : (
@@ -175,6 +180,15 @@ const ConsultationDoctorByIdPage = async ({ params }: { params: Promise<{ id: st
                       <span className="text-xs text-muted-foreground">{format(new Date(review.createdAt), "MMM d, yyyy")}</span>
                     </div>
                     {review.comment && <p className="mt-2 text-sm leading-relaxed">{review.comment}</p>}
+                    {review.doctorReply && (
+                      <div className="mt-3 rounded-xl border-l-2 border-primary bg-card px-3 py-2">
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
+                          <MessageSquareReply className="h-3.5 w-3.5" aria-hidden />
+                          {t.reviews.reply.fromDoctor}
+                        </p>
+                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{review.doctorReply}</p>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -184,7 +198,7 @@ const ConsultationDoctorByIdPage = async ({ params }: { params: Promise<{ id: st
 
         {/* Booking panel */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-3xl border border-border/70 bg-card p-6 shadow-lg shadow-primary/5">
+          <div className="rounded-[1.75rem] bg-card ring-1 ring-border p-6 shadow-lg shadow-primary/5">
             <p className="text-sm text-muted-foreground">{p.fee}</p>
             <p className="text-3xl font-bold tracking-tight">{formatCurrency(doctor.appointmentFee)}</p>
 

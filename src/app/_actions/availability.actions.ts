@@ -1,6 +1,6 @@
 "use server"
 
-import { runAction } from "@/lib/actionUtils"
+import { runAction } from "@/lib/http/actionUtils"
 import { replaceMyAvailability, updateClinicSettings } from "@/services/availability.services"
 import { type IReplaceAvailabilityPayload, type IUpdateClinicSettingsPayload } from "@/types/availability.types"
 

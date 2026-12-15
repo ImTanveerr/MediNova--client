@@ -1,5 +1,7 @@
 "use client"
 
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 import { ChamberHours } from "@/components/shared/ChamberHours"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -26,19 +28,16 @@ import Link from "next/link"
 
 // ---------------------------------------------------------------- shared bits
 
-export const ROLE_LABEL: Record<string, string> = {
-  SUPER_ADMIN: "Super admin",
-  ADMIN: "Admin",
-  DOCTOR: "Doctor",
-  PATIENT: "Patient",
-}
 
-const Field = ({ label, value, className }: { label: string; value?: React.ReactNode; className?: string }) => (
+const Field = ({ label, value, className }: { label: string; value?: React.ReactNode; className?: string }) => {
+  const p = useT().profile
+  return (
   <div className={cn("min-w-0 rounded-xl bg-muted/40 px-4 py-3", className)}>
     <dt className="text-xs text-muted-foreground">{label}</dt>
-    <dd className="mt-0.5 text-sm font-medium [overflow-wrap:anywhere]">{value || <span className="text-muted-foreground">Not set</span>}</dd>
+    <dd className="mt-0.5 text-sm font-medium [overflow-wrap:anywhere]">{value || <span className="text-muted-foreground">{p.notSet}</span>}</dd>
   </div>
-)
+  )
+}
 
 export const ProfileFields = ({ fields }: { fields: { label: string; value?: React.ReactNode; wide?: boolean }[] }) => (
   <dl className="grid gap-3 sm:grid-cols-2">
@@ -69,10 +68,12 @@ export const upcomingAppointments = (appointments: IProfileAppointment[] | undef
 
 // ---------------------------------------------------------------- account & security (all roles)
 
-export const AccountCard = ({ me, className }: { me: IMe; className?: string }) => (
+export const AccountCard = ({ me, className }: { me: IMe; className?: string }) => {
+  const p = useT().profile
+  return (
   <Card className={cn("gap-4", className)}>
     <CardHeader>
-      <CardTitle className="text-base">Account</CardTitle>
+      <CardTitle className="text-base">{p.account.title}</CardTitle>
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
       <div className="flex items-start gap-3">
@@ -81,66 +82,70 @@ export const AccountCard = ({ me, className }: { me: IMe; className?: string }) 
           <p className="font-medium [overflow-wrap:anywhere]">{me.email}</p>
           <p className={cn("flex items-center gap-1 text-xs", me.emailVerified ? "text-emerald-600" : "text-amber-600")}>
             {me.emailVerified ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
-            {me.emailVerified ? "Verified" : "Not verified"}
+            {me.emailVerified ? p.account.verified : p.account.notVerified}
           </p>
         </div>
       </div>
       <div className="flex items-center gap-3">
         <ShieldCheck className="h-4 w-4 shrink-0 text-muted-foreground" />
         <p>
-          <span className="font-medium">{ROLE_LABEL[me.role] ?? me.role}</span>
+          <span className="font-medium">{(p.role as Record<string, string>)[me.role] ?? me.role}</span>
           <span className="text-muted-foreground"> · </span>
-          <span className={cn("capitalize", me.status === "ACTIVE" ? "text-emerald-600" : "text-destructive")}>{me.status.toLowerCase()}</span>
+          <span className={cn(me.status === "ACTIVE" ? "text-emerald-600" : "text-destructive")}>{(p.accountStatus as Record<string, string>)[me.status] ?? me.status.toLowerCase()}</span>
         </p>
       </div>
       <div className="flex items-center gap-3">
         <CalendarClock className="h-4 w-4 shrink-0 text-muted-foreground" />
-        <p>Member since <span className="font-medium">{formatDate(me.createdAt, "MMMM yyyy")}</span></p>
+        <p>{fmt(p.account.memberSince, { date: formatDate(me.createdAt, "MMMM yyyy") })}</p>
       </div>
     </CardContent>
   </Card>
-)
+  )
+}
 
 // ---------------------------------------------------------------- patient
 
-export const NextVisitCard = ({ appointment }: { appointment?: IProfileAppointment }) => (
+export const NextVisitCard = ({ appointment }: { appointment?: IProfileAppointment }) => {
+  const p = useT().profile
+  return (
   <Card className="gap-4 overflow-hidden">
     <CardHeader>
-      <CardTitle className="text-base">Next visit</CardTitle>
+      <CardTitle className="text-base">{p.nextVisit.title}</CardTitle>
     </CardHeader>
     <CardContent>
       {appointment ? (
         <div className="space-y-3">
           <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-br from-teal-50 to-cyan-50 p-4 ring-1 ring-teal-100">
             <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-teal-600 text-white">
-              <span className="text-[9px] font-semibold uppercase tracking-wide opacity-80">Serial</span>
+              <span className="text-[9px] font-semibold uppercase tracking-wide opacity-80">{p.nextVisit.serial}</span>
               <span className="text-xl font-bold leading-none">#{appointment.tokenNumber ?? "—"}</span>
             </div>
             <div className="min-w-0">
-              <p className="truncate font-semibold">{appointment.doctor?.name ?? "Your doctor"}</p>
+              <p className="truncate font-semibold">{appointment.doctor?.name ?? p.nextVisit.yourDoctor}</p>
               <p className="flex items-center gap-1 text-sm text-muted-foreground">
                 <Clock className="h-3.5 w-3.5" /> {formatClinicDateTime(appointment.expectedTime)}
               </p>
             </div>
           </div>
           {appointment.paymentStatus === "UNPAID" && (
-            <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">Payment due before your visit.</p>
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">{p.nextVisit.paymentDue}</p>
           )}
           <Button asChild variant="ghost" size="sm" className="w-full justify-between">
-            <Link href="/dashboard/my-appointments">All appointments <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/dashboard/my-appointments">{p.nextVisit.all} <ArrowRight className="h-4 w-4" /></Link>
           </Button>
         </div>
       ) : (
         <div className="space-y-3 text-center">
-          <p className="text-sm text-muted-foreground">No upcoming visits.</p>
+          <p className="text-sm text-muted-foreground">{p.nextVisit.none}</p>
           <Button asChild size="sm" className="w-full">
-            <Link href="/consultation">Book a doctor</Link>
+            <Link href="/consultation">{p.nextVisit.book}</Link>
           </Button>
         </div>
       )}
     </CardContent>
   </Card>
-)
+  )
+}
 
 const ageFrom = (dob?: string | Date) => {
   if (!dob) return null
@@ -153,14 +158,15 @@ const ageFrom = (dob?: string | Date) => {
 }
 
 export const HealthSummaryCard = ({ me }: { me: IMe }) => {
+  const p = useT().profile
   const health = me.patient?.patientHealthData
   const conditions = health
     ? ([
-        health.hasAllergies && "Allergies",
-        health.hasDiabetes && "Diabetes",
-        health.smokingStatus && "Smoker",
-        health.hasPastSurgeries && "Past surgeries",
-        health.pregnancyStatus && "Pregnant",
+        health.hasAllergies && p.health.allergies,
+        health.hasDiabetes && p.health.diabetes,
+        health.smokingStatus && p.health.smoker,
+        health.hasPastSurgeries && p.health.pastSurgeries,
+        health.pregnancyStatus && p.health.pregnant,
       ].filter(Boolean) as string[])
     : []
   const age = ageFrom(health?.dateOfBirth)
@@ -169,11 +175,11 @@ export const HealthSummaryCard = ({ me }: { me: IMe }) => {
     <Card className="gap-4">
       <CardHeader className="flex flex-row items-start justify-between gap-3">
         <div className="space-y-1.5">
-          <CardTitle className="text-base">Health summary</CardTitle>
-          <CardDescription>Shared with the doctors you book.</CardDescription>
+          <CardTitle className="text-base">{p.health.title}</CardTitle>
+          <CardDescription>{p.health.lead}</CardDescription>
         </div>
         <Button asChild variant="outline" size="sm">
-          <Link href="/dashboard/health-records">{health ? "Update" : "Add"}</Link>
+          <Link href="/dashboard/health-records">{health ? p.update : p.add}</Link>
         </Button>
       </CardHeader>
       <CardContent>
@@ -181,10 +187,10 @@ export const HealthSummaryCard = ({ me }: { me: IMe }) => {
           <div className="space-y-4">
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                { label: "Blood group", value: formatBloodGroup(health.bloodGroup) },
-                { label: "Age", value: age !== null ? `${age} yrs` : "—" },
-                { label: "Height", value: health.height || "—" },
-                { label: "Weight", value: health.weight || "—" },
+                { label: p.health.bloodGroup, value: formatBloodGroup(health.bloodGroup) },
+                { label: p.health.age, value: age !== null ? fmt(p.health.years, { n: age }) : "—" },
+                { label: p.health.height, value: health.height || "—" },
+                { label: p.health.weight, value: health.weight || "—" },
               ].map((item) => (
                 <div key={item.label} className="rounded-xl bg-muted/40 px-3 py-2.5 text-center">
                   <dt className="text-[11px] text-muted-foreground">{item.label}</dt>
@@ -193,11 +199,11 @@ export const HealthSummaryCard = ({ me }: { me: IMe }) => {
               ))}
             </dl>
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-xs text-muted-foreground">Conditions:</span>
+              <span className="mr-1 text-xs text-muted-foreground">{p.health.conditions}</span>
               {conditions.length ? (
                 conditions.map((c) => <span key={c} className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-950 dark:text-rose-300">{c}</span>)
               ) : (
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">None reported</span>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">{p.health.noneReported}</span>
               )}
             </div>
             <p className="text-xs text-muted-foreground">{me.patient?.medicalReports?.length ?? 0} medical report(s) on file</p>
@@ -205,7 +211,7 @@ export const HealthSummaryCard = ({ me }: { me: IMe }) => {
         ) : (
           <div className="flex items-center gap-3 rounded-xl border border-dashed p-4">
             <Activity className="h-5 w-5 shrink-0 text-primary" />
-            <p className="text-sm text-muted-foreground">Add your blood group, height, weight and conditions so doctors have them before your visit.</p>
+            <p className="text-sm text-muted-foreground">{p.health.empty}</p>
           </div>
         )}
       </CardContent>
@@ -216,13 +222,14 @@ export const HealthSummaryCard = ({ me }: { me: IMe }) => {
 // ---------------------------------------------------------------- doctor
 
 export const ProfessionalCard = ({ me }: { me: IMe }) => {
+  const p = useT().profile
   const d = me.doctor!
   const specialties = d.specialties?.map((s) => s.specialty?.title).filter(Boolean) as string[] | undefined
   return (
     <Card className="gap-4">
       <CardHeader>
-        <CardTitle className="text-base">Professional details</CardTitle>
-        <CardDescription>Fee, registration and specialties are managed by the clinic admin.</CardDescription>
+        <CardTitle className="text-base">{p.professional.title}</CardTitle>
+        <CardDescription>{p.professional.lead}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {specialties && specialties.length > 0 && (
@@ -236,11 +243,11 @@ export const ProfessionalCard = ({ me }: { me: IMe }) => {
         )}
         <ProfileFields
           fields={[
-            { label: "Designation", value: d.designation },
-            { label: "Qualification", value: d.qualification },
-            { label: "Current workplace", value: d.currentWorkingPlace, wide: true },
-            { label: "Registration no.", value: d.registrationNumber },
-            { label: "Consultation fee", value: formatCurrency(d.appointmentFee) },
+            { label: p.professional.designation, value: d.designation },
+            { label: p.professional.qualification, value: d.qualification },
+            { label: p.professional.workplace, value: d.currentWorkingPlace, wide: true },
+            { label: p.professional.registration, value: d.registrationNumber },
+            { label: p.professional.fee, value: formatCurrency(d.appointmentFee) },
           ]}
         />
       </CardContent>
@@ -249,16 +256,17 @@ export const ProfessionalCard = ({ me }: { me: IMe }) => {
 }
 
 export const ChamberCard = ({ me }: { me: IMe }) => {
+  const p = useT().profile
   const slots = me.doctor?.availabilities ?? []
   return (
     <Card className="gap-4">
       <CardHeader className="flex flex-row items-start justify-between gap-3">
         <div className="space-y-1.5">
-          <CardTitle className="text-base">Chamber hours</CardTitle>
-          <CardDescription>Repeats every week.</CardDescription>
+          <CardTitle className="text-base">{p.chamber.title}</CardTitle>
+          <CardDescription>{p.chamber.lead}</CardDescription>
         </div>
         <Button asChild variant="outline" size="sm">
-          <Link href="/doctor/dashboard/my-schedules">Edit</Link>
+          <Link href="/doctor/dashboard/my-schedules">{p.edit}</Link>
         </Button>
       </CardHeader>
       <CardContent>
@@ -267,7 +275,7 @@ export const ChamberCard = ({ me }: { me: IMe }) => {
         ) : (
           <div className="flex items-center gap-3 rounded-xl border border-dashed p-4">
             <CalendarClock className="h-5 w-5 shrink-0 text-primary" />
-            <p className="text-sm text-muted-foreground">You haven&apos;t set weekly hours yet, so patients can&apos;t book you.</p>
+            <p className="text-sm text-muted-foreground">{p.chamber.none}</p>
           </div>
         )}
       </CardContent>
@@ -275,10 +283,12 @@ export const ChamberCard = ({ me }: { me: IMe }) => {
   )
 }
 
-export const NextPatientCard = ({ appointment }: { appointment?: IProfileAppointment }) => (
+export const NextPatientCard = ({ appointment }: { appointment?: IProfileAppointment }) => {
+  const p = useT().profile
+  return (
   <Card className="gap-4">
     <CardHeader>
-      <CardTitle className="text-base">Next patient</CardTitle>
+      <CardTitle className="text-base">{p.nextPatient.title}</CardTitle>
     </CardHeader>
     <CardContent>
       {appointment ? (
@@ -286,41 +296,33 @@ export const NextPatientCard = ({ appointment }: { appointment?: IProfileAppoint
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-600 font-bold text-white">#{appointment.tokenNumber ?? "—"}</span>
             <div className="min-w-0">
-              <p className="truncate font-semibold">{appointment.patient?.name ?? "Patient"}</p>
+              <p className="truncate font-semibold">{appointment.patient?.name ?? p.nextPatient.patient}</p>
               <p className="text-sm text-muted-foreground">{formatClinicDateTime(appointment.expectedTime)}</p>
             </div>
           </div>
           <Button asChild variant="ghost" size="sm" className="w-full justify-between">
-            <Link href="/doctor/dashboard/patient-queue">Open patient queue <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/doctor/dashboard/patient-queue">{p.nextPatient.openQueue} <ArrowRight className="h-4 w-4" /></Link>
           </Button>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">No upcoming patients.</p>
+        <p className="text-sm text-muted-foreground">{p.nextPatient.none}</p>
       )}
     </CardContent>
   </Card>
-)
+  )
+}
 
 // ---------------------------------------------------------------- admin
 
-const ACCESS: Record<"SUPER_ADMIN" | "ADMIN", { can: string[]; cannot: string[] }> = {
-  SUPER_ADMIN: {
-    can: ["Create, edit, block and remove admins", "Manage doctors, patients and specialties", "Set office hours and moderate all appointments"],
-    cannot: ["Change your own role or status"],
-  },
-  ADMIN: {
-    can: ["Manage doctors, patients and specialties", "Set office hours and moderate all appointments", "Block or unblock doctors and patients"],
-    cannot: ["Edit or remove other admins", "Change anyone's role"],
-  },
-}
 
 export const AdminAccessCard = ({ role }: { role: "SUPER_ADMIN" | "ADMIN" }) => {
-  const access = ACCESS[role]
+  const p = useT().profile
+  const access = role === "SUPER_ADMIN" ? { can: p.access.superCan, cannot: p.access.superCannot } : { can: p.access.adminCan, cannot: p.access.adminCannot }
   return (
     <Card className="gap-4">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <Lock className="h-4 w-4 text-primary" /> Access as {ROLE_LABEL[role]}
+          <Lock className="h-4 w-4 text-primary" /> {fmt(p.access.title, { role: p.role[role] })}
         </CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4 md:grid-cols-2">
@@ -339,17 +341,19 @@ export const AdminAccessCard = ({ role }: { role: "SUPER_ADMIN" | "ADMIN" }) => 
   )
 }
 
-export const AdminShortcutsCard = () => (
+export const AdminShortcutsCard = () => {
+  const p = useT().profile
+  return (
   <Card className="gap-4">
     <CardHeader>
-      <CardTitle className="text-base">Shortcuts</CardTitle>
+      <CardTitle className="text-base">{p.shortcuts.title}</CardTitle>
     </CardHeader>
     <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
       {[
-        { href: "/admin/dashboard/appointments-management", label: "Appointments", icon: Ticket },
-        { href: "/admin/dashboard/doctors-management", label: "Doctors", icon: Stethoscope },
-        { href: "/admin/dashboard/schedules-management", label: "Office hours", icon: Clock },
-        { href: "/admin/dashboard/admins-management", label: "Admins", icon: ShieldCheck },
+        { href: "/admin/dashboard/appointments-management", label: p.shortcuts.appointments, icon: Ticket },
+        { href: "/admin/dashboard/doctors-management", label: p.shortcuts.doctors, icon: Stethoscope },
+        { href: "/admin/dashboard/schedules-management", label: p.shortcuts.officeHours, icon: Clock },
+        { href: "/admin/dashboard/admins-management", label: p.shortcuts.admins, icon: ShieldCheck },
       ].map(({ href, label, icon: Icon }) => (
         <Button key={href} asChild variant="outline" className="justify-between">
           <Link href={href}>
@@ -360,4 +364,5 @@ export const AdminShortcutsCard = () => (
       ))}
     </CardContent>
   </Card>
-)
+  )
+}

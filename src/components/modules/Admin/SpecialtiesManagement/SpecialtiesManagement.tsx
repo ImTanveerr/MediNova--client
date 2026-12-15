@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import ConfirmActionDialog from "@/components/shared/ConfirmActionDialog"
 import PageHeader from "@/components/shared/PageHeader"
@@ -26,6 +28,7 @@ const initialsOf = (title: string) =>
     .slice(0, 2)
 
 const SpecialtiesManagement = () => {
+  const tx = useT().mgmt.specialties
   const [search, setSearch] = useState("")
   const [deleting, setDeleting] = useState<ISpecialty | null>(null)
 
@@ -64,8 +67,8 @@ const SpecialtiesManagement = () => {
   return (
     <div>
       <PageHeader
-        title="Specialties"
-        description="Medical specialties that doctors can be assigned to. Patients use them to find the right doctor."
+        title={tx.specialties}
+        description={tx.medicalSpecialtiesThatDoctors}
         action={<CreateSpecialtyDialog existingTitles={allTitles} />}
       />
 
@@ -75,14 +78,14 @@ const SpecialtiesManagement = () => {
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search specialties..."
+            placeholder={tx.searchSpecialties}
             className="pl-9"
-            aria-label="Search specialties"
+            aria-label={tx.searchSpecialties2}
           />
         </div>
         {response?.data && (
           <p className="text-sm text-muted-foreground">
-            {specialties.length} of {response.data.length} specialties
+            {fmt(tx.countOf, { n: specialties.length, total: response.data.length })}
           </p>
         )}
       </div>
@@ -102,9 +105,9 @@ const SpecialtiesManagement = () => {
           <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
             <Stethoscope className="h-10 w-10 text-muted-foreground" />
             <div>
-              <p className="font-medium">{search ? "No specialties match your search" : "No specialties yet"}</p>
+              <p className="font-medium">{search ? tx.noSpecialtiesMatchSearch : tx.noSpecialtiesYet}</p>
               <p className="text-sm text-muted-foreground">
-                {search ? "Try a different term." : "Add your first specialty so you can assign it to doctors."}
+                {search ? tx.tryDifferentTerm : tx.addFirstSpecialtySo}
               </p>
             </div>
           </CardContent>
@@ -143,7 +146,7 @@ const SpecialtiesManagement = () => {
               </CardHeader>
               <CardContent className="space-y-2">
                 <p className="line-clamp-2 text-sm text-muted-foreground">
-                  {specialty.description || "No description."}
+                  {specialty.description || tx.noDescription}
                 </p>
                 {specialty.createdAt && (
                   <p className="text-xs text-muted-foreground">Added {formatDate(specialty.createdAt)}</p>
@@ -157,24 +160,20 @@ const SpecialtiesManagement = () => {
       <ConfirmActionDialog
         open={!!deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Delete specialty"
+        title={tx.deleteSpecialty}
         description={
           <>
-            Permanently delete <strong>{deleting?.title}</strong>?
-            {deletingDoctorCount > 0 && (
-              <>
-                {" "}It is assigned to <strong>{deletingDoctorCount} doctor{deletingDoctorCount === 1 ? "" : "s"}</strong>, who will lose it.
-              </>
-            )}{" "}
-            This cannot be undone.
+            {fmt(tx.deleteConfirm, { name: deleting?.title ?? "" })}
+            {deletingDoctorCount > 0 && ` ${fmt(deletingDoctorCount === 1 ? tx.assignedOne : tx.assignedMany, { n: deletingDoctorCount })}`}{" "}
+            {tx.cannotUndo}
           </>
         }
-        confirmLabel="Delete"
-        pendingLabel="Deleting..."
+        confirmLabel={tx.delete}
+        pendingLabel={tx.deleting}
         destructive
         action={() => deleteSpecialtyAction(deleting!.id)}
         invalidateKeys={[["specialties"], ["doctors"]]}
-        successMessage="Specialty deleted"
+        successMessage={tx.specialtyDeleted}
       />
     </div>
   )

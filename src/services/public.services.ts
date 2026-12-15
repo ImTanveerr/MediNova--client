@@ -1,9 +1,9 @@
 // Server-side reads of PUBLIC backend endpoints for marketing pages.
 // No cookies are sent, so results can be cached and shared between visitors.
 import { type IDoctor } from "@/types/doctor.types";
-import { type IReview } from "@/types/medical.types";
+import { type IRatingSummary, type IReview } from "@/types/medical.types";
 import { type ISpecialty } from "@/types/specialty.types";
-import { fetchWithConnectionRetry } from "@/lib/axios/retryOnConnectionRefused";
+import { fetchWithConnectionRetry } from "@/lib/http/retryOnConnectionRefused";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 const REVALIDATE_SECONDS = 300;
@@ -58,4 +58,12 @@ export const getHomepageData = async () => {
   };
 };
 
-export type HomepageData = Awaited<ReturnType<typeof getHomepageData>>;
+/** A doctor's public reviews (newest first) and rating breakdown, for the profile page. */
+export const getDoctorReviewData = async (doctorId: string) => {
+  const id = encodeURIComponent(doctorId);
+  const [reviews, summary] = await Promise.all([
+    getPublic<IReview[]>(`/reviews?doctorId=${id}`),
+    getPublic<IRatingSummary>(`/reviews/doctors/${id}/summary`),
+  ]);
+  return { reviews: reviews?.data ?? [], summary: summary?.data ?? null };
+};

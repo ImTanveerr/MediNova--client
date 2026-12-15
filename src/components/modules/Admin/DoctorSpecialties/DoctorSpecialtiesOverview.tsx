@@ -1,4 +1,5 @@
 "use client"
+import { useT } from "@/i18n/I18nProvider"
 
 import PageHeader from "@/components/shared/PageHeader"
 import { QueryError } from "@/components/shared/QueryStatus"
@@ -19,6 +20,7 @@ import { useMemo, useState } from "react"
  * doctor's edit form (Doctors page), which is how the backend models them.
  */
 const DoctorSpecialtiesOverview = () => {
+  const tx = useT().mgmt.doctorSpecialties
   const [search, setSearch] = useState("")
 
   const specialtiesQuery = useQuery({ queryKey: ["specialties"], queryFn: getSpecialties })
@@ -51,15 +53,15 @@ const DoctorSpecialtiesOverview = () => {
   return (
     <div>
       <PageHeader
-        title="Doctor Specialties"
-        description="Which doctors cover each specialty. To change a doctor's specialties, edit the doctor."
+        title={tx.doctorSpecialties}
+        description={tx.whichDoctorsCoverEach}
         action={
           <div className="flex gap-2">
             <Button asChild variant="outline">
-              <Link href="/admin/dashboard/specialties-management">Manage specialties</Link>
+              <Link href="/admin/dashboard/specialties-management">{tx.manageSpecialties}</Link>
             </Button>
             <Button asChild>
-              <Link href="/admin/dashboard/doctors-management">Edit doctors</Link>
+              <Link href="/admin/dashboard/doctors-management">{tx.editDoctors}</Link>
             </Button>
           </div>
         }
@@ -70,9 +72,9 @@ const DoctorSpecialtiesOverview = () => {
         <Input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search specialty or doctor..."
+          placeholder={tx.searchSpecialtyDoctor}
           className="pl-9"
-          aria-label="Search specialty or doctor"
+          aria-label={tx.searchSpecialtyDoctor2}
         />
       </div>
 
@@ -89,8 +91,8 @@ const DoctorSpecialtiesOverview = () => {
       {!isLoading && doctorsWithoutSpecialty.length > 0 && !search && (
         <Card className="mb-4 border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40">
           <CardHeader>
-            <CardTitle className="text-base">Doctors without a specialty</CardTitle>
-            <CardDescription>Patients can&apos;t find these doctors by specialty.</CardDescription>
+            <CardTitle className="text-base">{tx.doctorsWithoutSpecialty}</CardTitle>
+            <CardDescription>{tx.patientsCanTFind}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {doctorsWithoutSpecialty.map((doctor) => (
@@ -101,7 +103,7 @@ const DoctorSpecialtiesOverview = () => {
       )}
 
       {!isLoading && groups.length === 0 && (
-        <p className="py-10 text-center text-sm text-muted-foreground">No specialties found.</p>
+        <p className="py-10 text-center text-sm text-muted-foreground">{tx.noSpecialtiesFound}</p>
       )}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -115,7 +117,7 @@ const DoctorSpecialtiesOverview = () => {
             </CardHeader>
             <CardContent>
               {doctors.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No doctors assigned yet.</p>
+                <p className="text-sm text-muted-foreground">{tx.noDoctorsAssignedYet}</p>
               ) : (
                 <ul className="space-y-2">
                   {doctors.map((doctor) => (

@@ -1,11 +1,11 @@
 "use server";
 
-import { getDefaultDashboardRoute, isValidRedirectForRole, UserRole } from "@/lib/authUtils";
-import { httpClient } from "@/lib/axios/httpClient";
-import { setTokenInCookies } from "@/lib/tokenUtils";
+import { getDefaultDashboardRoute, isValidRedirectForRole, UserRole } from "@/lib/auth/authUtils";
+import { httpClient } from "@/lib/http/httpClient";
+import { setTokenInCookies } from "@/lib/auth/tokenUtils";
 import { ApiErrorResponse } from "@/types/api.types";
 import { ILoginResponse } from "@/types/auth.types";
-import { ILoginPayload, loginZodSchema } from "@/zod/auth.validation";
+import { ILoginPayload, loginZodSchema } from "@/validations/auth.validation";
 import { isAxiosError } from "axios";
 
 /** Turns backend / network failures into a message a user can act on. */

@@ -1,30 +1,27 @@
-"use client"; // Error boundaries must be Client Components
+"use client" // Error boundaries must be client components.
 
-import { useEffect } from "react";
+import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n/I18nProvider"
+import { AlertTriangle } from "lucide-react"
+import { useEffect } from "react"
 
-export default function Error({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+const ErrorPage = ({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) => {
+  const t = useT().site.error
+
   useEffect(() => {
-    // Log the error to an error reporting service
-    console.error(error);
-  }, [error]);
+    console.error(error)
+  }, [error])
 
   return (
-    <div>
-      <h2>Something went wrong!</h2>
-      <button
-        onClick={
-          // Attempt to recover by trying to re-render the segment
-          () => reset()
-        }
-      >
-        Try again
-      </button>
-    </div>
-  );
+    <main id="main-content" tabIndex={-1} className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-6 text-center outline-none">
+      <span className="flex size-14 items-center justify-center rounded-2xl bg-danger-soft text-danger">
+        <AlertTriangle className="size-7" aria-hidden="true" />
+      </span>
+      <h1 className="text-2xl font-semibold">{t.title}</h1>
+      <p className="max-w-md text-muted-foreground">{t.text}</p>
+      <Button onClick={() => reset()}>{t.retry}</Button>
+    </main>
+  )
 }
+
+export default ErrorPage

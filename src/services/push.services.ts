@@ -1,7 +1,7 @@
 "use server"
 
-import { runAction } from "@/lib/actionUtils"
-import { httpClient } from "@/lib/axios/httpClient"
+import { runAction } from "@/lib/http/actionUtils"
+import { httpClient } from "@/lib/http/httpClient"
 
 /** The server's VAPID public key, or null when browser push isn't set up on the server. */
 export const getPushPublicKey = async (): Promise<string | null> => {

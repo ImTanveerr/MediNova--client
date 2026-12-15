@@ -1,4 +1,5 @@
 "use client"
+import { useT } from "@/i18n/I18nProvider"
 
 import { updateDoctorAction } from "@/app/(dashboardLayout)/admin/dashboard/doctors-management/_action"
 import AppField from "@/components/shared/form/AppField"
@@ -27,7 +28,7 @@ import { type ISpecialty } from "@/types/specialty.types"
 import {
   editDoctorFormZodSchema,
   type IEditDoctorFormValues,
-} from "@/zod/doctor.validation"
+} from "@/validations/doctor.validation"
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
@@ -84,6 +85,7 @@ const EditDoctorFormModal = ({
   specialties,
   isLoadingSpecialties = false,
 }: EditDoctorFormModalProps) => {
+  const tx = useT().mgmt.doctorEdit
   const queryClient = useQueryClient()
   const router = useRouter()
 
@@ -96,7 +98,7 @@ const EditDoctorFormModal = ({
     defaultValues: getInitialValues(doctor),
     onSubmit: async ({ value }) => {
       if (!doctor) {
-        toast.error("Doctor not found")
+        toast.error(tx.doctorNotFound)
         return
       }
 
@@ -141,11 +143,11 @@ const EditDoctorFormModal = ({
       })
 
       if (!result.success) {
-        toast.error(result.message || "Failed to update doctor")
+        toast.error(result.message || tx.updateFailed)
         return
       }
 
-      toast.success(result.message || "Doctor updated successfully")
+      toast.success(tx.updated)
       onOpenChange(false)
 
       void queryClient.invalidateQueries({ queryKey: ["doctors"] })
@@ -168,9 +170,9 @@ const EditDoctorFormModal = ({
         onEscapeKeyDown={(event) => event.preventDefault()}
       >
         <DialogHeader className="shrink-0 border-b px-6 py-5 pr-14">
-          <DialogTitle>Edit Doctor</DialogTitle>
+          <DialogTitle>{tx.editDoctor}</DialogTitle>
           <DialogDescription>
-            Update doctor profile information and specialties.
+            {tx.updateDoctorProfileInformation}
           </DialogDescription>
         </DialogHeader>
 
@@ -195,14 +197,14 @@ const EditDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Full Name"
-                      placeholder="Enter doctor name"
+                      label={tx.fullName}
+                      placeholder={tx.enterDoctorName}
                     />
                   )}
                 </form.Field>
 
                 <div className="space-y-1.5">
-                  <Label>Email</Label>
+                  <Label>{tx.email}</Label>
                   <div className="bg-muted text-muted-foreground rounded-md border px-3 py-2 text-sm">
                     {doctor?.email ?? "N/A"}
                   </div>
@@ -215,8 +217,8 @@ const EditDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Contact Number"
-                      placeholder="Enter contact number"
+                      label={tx.contactNumber}
+                      placeholder={tx.enterContactNumber}
                     />
                   )}
                 </form.Field>
@@ -228,8 +230,8 @@ const EditDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Registration Number"
-                      placeholder="Enter registration number"
+                      label={tx.registrationNumber}
+                      placeholder={tx.enterRegistrationNumber}
                     />
                   )}
                 </form.Field>
@@ -241,9 +243,9 @@ const EditDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Experience"
+                      label={tx.experience}
                       type="number"
-                      placeholder="Years of experience"
+                      placeholder={tx.yearsExperience}
                     />
                   )}
                 </form.Field>
@@ -255,9 +257,9 @@ const EditDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Appointment Fee"
+                      label={tx.appointmentFee}
                       type="number"
-                      placeholder="Enter appointment fee"
+                      placeholder={tx.enterAppointmentFee}
                     />
                   )}
                 </form.Field>
@@ -269,8 +271,8 @@ const EditDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Qualification"
-                      placeholder="e.g. MBBS, FCPS"
+                      label={tx.qualification}
+                      placeholder={tx.eGMbbsFcps}
                     />
                   )}
                 </form.Field>
@@ -282,8 +284,8 @@ const EditDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Current Working Place"
-                      placeholder="Enter current workplace"
+                      label={tx.currentWorkingPlace}
+                      placeholder={tx.enterCurrentWorkplace}
                     />
                   )}
                 </form.Field>
@@ -295,8 +297,8 @@ const EditDoctorFormModal = ({
                   {(field) => (
                     <AppField
                       field={field}
-                      label="Designation"
-                      placeholder="Enter designation"
+                      label={tx.designation}
+                      placeholder={tx.enterDesignation}
                     />
                   )}
                 </form.Field>
@@ -317,7 +319,7 @@ const EditDoctorFormModal = ({
                           htmlFor="edit-doctor-gender"
                           className={cn(firstError && "text-destructive")}
                         >
-                          Gender
+                          {tx.gender}
                         </Label>
                         <Select
                           value={field.state.value}
@@ -330,11 +332,11 @@ const EditDoctorFormModal = ({
                             id="edit-doctor-gender"
                             className={cn("w-full", firstError && "border-destructive")}
                           >
-                            <SelectValue placeholder="Select gender" />
+                            <SelectValue placeholder={tx.selectGender} />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="MALE">Male</SelectItem>
-                            <SelectItem value="FEMALE">Female</SelectItem>
+                            <SelectItem value="MALE">{tx.male}</SelectItem>
+                            <SelectItem value="FEMALE">{tx.female}</SelectItem>
                           </SelectContent>
                         </Select>
                         <FieldMessage error={firstError} />
@@ -359,13 +361,13 @@ const EditDoctorFormModal = ({
                           htmlFor={field.name}
                           className={cn(firstError && "text-destructive")}
                         >
-                          Address
+                          {tx.address}
                         </Label>
                         <Textarea
                           id={field.name}
                           name={field.name}
                           value={field.state.value}
-                          placeholder="Enter doctor address"
+                          placeholder={tx.enterDoctorAddress}
                           onBlur={field.handleBlur}
                           onChange={(event) => field.handleChange(event.target.value)}
                           aria-invalid={!!firstError}
@@ -405,7 +407,7 @@ const EditDoctorFormModal = ({
               <div className="flex items-center justify-end gap-3 border-t pt-4">
                 <DialogClose asChild>
                   <Button type="button" variant="outline" disabled={isPending}>
-                    Cancel
+                    {tx.cancel}
                   </Button>
                 </DialogClose>
 
@@ -415,11 +417,11 @@ const EditDoctorFormModal = ({
                   {([canSubmit, isSubmitting]) => (
                     <AppSubmitButton
                       isPending={isSubmitting || isPending}
-                      pendingLabel="Updating doctor..."
+                      pendingLabel={tx.updatingDoctor}
                       disabled={!canSubmit || isLoadingSpecialties}
                       className="w-auto min-w-36"
                     >
-                      Update Doctor
+                      {tx.updateDoctor}
                     </AppSubmitButton>
                   )}
                 </form.Subscribe>

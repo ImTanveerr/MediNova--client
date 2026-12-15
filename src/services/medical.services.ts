@@ -1,11 +1,12 @@
 "use server";
 
-import { runAction } from "@/lib/actionUtils";
-import { httpClient } from "@/lib/axios/httpClient";
+import { runAction } from "@/lib/http/actionUtils";
+import { httpClient } from "@/lib/http/httpClient";
 import {
   type ICreatePrescriptionPayload,
   type ICreateReviewPayload,
   type IPrescription,
+  type IRatingSummary,
   type IReview,
   type IUpdatePrescriptionPayload,
   type IUpdateReviewPayload,
@@ -42,6 +43,16 @@ export const getAllReviews = async () => httpClient.get<IReview[]>("/reviews");
 
 /** Doctor or patient: own reviews */
 export const getMyReviews = async () => httpClient.get<IReview[]>("/reviews/my-reviews");
+
+/** Doctor: their own rating breakdown. */
+export const getMyRatingSummary = async () => httpClient.get<IRatingSummary>("/reviews/my-summary");
+
+/** Doctor: answer a review (sending again edits the reply). */
+export const replyToReviewAction = async (id: string, reply: string) =>
+  runAction(() => httpClient.put<IReview>(`/reviews/${encodeURIComponent(id)}/reply`, { reply }), "Couldn't save the reply");
+
+export const deleteReviewReplyAction = async (id: string) =>
+  runAction(() => httpClient.delete<IReview>(`/reviews/${encodeURIComponent(id)}/reply`), "Couldn't remove the reply");
 
 export const createReviewAction = async (payload: ICreateReviewPayload) =>
   runAction(() => httpClient.post<IReview>("/reviews", payload), "Failed to submit review");

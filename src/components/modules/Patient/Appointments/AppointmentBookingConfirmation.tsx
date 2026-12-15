@@ -22,7 +22,9 @@ import { useMutation } from "@tanstack/react-query"
 import { AlertCircle, CalendarDays, Clock, CreditCard, Mail, MapPin, Ticket, Wallet } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useState } from "react"
 import { toast } from "sonner"
+import WhoIsVisitFor from "../Family/WhoIsVisitFor"
 import { fmt } from "@/i18n/define"
 import { useT } from "@/i18n/I18nProvider"
 
@@ -61,7 +63,10 @@ const AppointmentBookingConfirmation = ({
   session,
 }: AppointmentBookingConfirmationProps) => {
   const router = useRouter()
-  const c = useT().patient.confirm
+  const tt = useT()
+  const c = tt.patient.confirm
+  // null = the account holder; otherwise a family member's id.
+  const [familyMemberId, setFamilyMemberId] = useState<string | null>(null)
 
   const payNowMutation = useMutation({
     mutationFn: bookAppointmentAction,
@@ -72,7 +77,7 @@ const AppointmentBookingConfirmation = ({
   })
 
   const handlePayNow = async () => {
-    const result = await payNowMutation.mutateAsync({ doctorId, date, startTime })
+    const result = await payNowMutation.mutateAsync({ doctorId, date, startTime, familyMemberId })
 
     if (!result.success) {
       toast.error(result.message || c.bookFailed)
@@ -88,7 +93,7 @@ const AppointmentBookingConfirmation = ({
   }
 
   const handlePayLater = async () => {
-    const result = await payLaterMutation.mutateAsync({ doctorId, date, startTime })
+    const result = await payLaterMutation.mutateAsync({ doctorId, date, startTime, familyMemberId })
 
     if (!result.success) {
       toast.error(result.message || c.bookFailed)
@@ -201,6 +206,16 @@ const AppointmentBookingConfirmation = ({
               <p className="text-xs text-muted-foreground">
                 {fmt(c.left, { available: session.available, capacity: session.capacity, minutes: session.slotDurationMinutes })}
               </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{tt.family.booking.whoTitle}</CardTitle>
+              <CardDescription>{tt.family.booking.whoLead}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <WhoIsVisitFor value={familyMemberId} onChange={setFamilyMemberId} disabled={busy} />
             </CardContent>
           </Card>
 

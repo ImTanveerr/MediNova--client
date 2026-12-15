@@ -1,5 +1,5 @@
 import { NavSection } from "@/types/dashboard.types";
-import { getDefaultDashboardRoute, UserRole } from "./authUtils";
+import { getDefaultDashboardRoute, UserRole } from "./auth/authUtils";
 
 
 export const getCommonNavItems = (role : UserRole) : NavSection[] => {
@@ -42,7 +42,7 @@ export const getCommonNavItems = (role : UserRole) : NavSection[] => {
 
 export const doctorNavItems : NavSection[] = [
     {
-        title: " Patient Management",
+        title: "Patient Management",
         items : [
             {
                 title : "Patient Queue",
@@ -124,7 +124,7 @@ export const adminNavItems: NavSection[] = [
             },
             {
                 title: "Doctor Schedules",
-                href: "/admin/dashboard/doctor-schedules-managament",
+                href: "/admin/dashboard/doctor-schedules-management",
                 icon: "CalendarClock",
             },
             {
@@ -177,6 +177,11 @@ export const adminNavItems: NavSection[] = [
                 href: "/admin/dashboard/medicine-orders",
                 icon: "Package",
             },
+            {
+                title: "NGO Requests",
+                href: "/admin/dashboard/ngo-requests",
+                icon: "HandHeart",
+            },
         ],
     },
 ];
@@ -194,6 +199,11 @@ export const patientNavItems: NavSection[] = [
                 title: "Book Appointment",
                 href: "/dashboard/book-appointments",
                 icon: "ClipboardList",
+            },
+            {
+                title: "Family Members",
+                href: "/dashboard/family",
+                icon: "Users",
             },
         ],
     },

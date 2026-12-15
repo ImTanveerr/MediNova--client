@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import { FormInput, FormTextarea } from "@/components/shared/form/FormInput"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -20,8 +22,11 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
 const MAX_ICON_BYTES = 2 * 1024 * 1024
+/** Same rule as the backend: JPG, PNG or WebP (SVG can carry scripts, so it is not accepted). */
+const ICON_TYPES = ["image/jpeg", "image/png", "image/webp"]
 
 const CreateSpecialtyDialog = ({ existingTitles }: { existingTitles: string[] }) => {
+  const tx = useT().mgmt.specialtyCreate
   const queryClient = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
@@ -50,12 +55,12 @@ const CreateSpecialtyDialog = ({ existingTitles }: { existingTitles: string[] })
     const file = event.target.files?.[0] ?? null
     event.target.value = ""
     if (!file) return
-    if (!file.type.startsWith("image/")) {
-      setErrors((prev) => ({ ...prev, icon: "Please choose an image file" }))
+    if (!ICON_TYPES.includes(file.type)) {
+      setErrors((prev) => ({ ...prev, icon: tx.pleaseChooseImageFile }))
       return
     }
     if (file.size > MAX_ICON_BYTES) {
-      setErrors((prev) => ({ ...prev, icon: "Icon must be 2 MB or smaller" }))
+      setErrors((prev) => ({ ...prev, icon: tx.iconMust2Mb }))
       return
     }
     setErrors((prev) => ({ ...prev, icon: undefined }))
@@ -67,15 +72,15 @@ const CreateSpecialtyDialog = ({ existingTitles }: { existingTitles: string[] })
     const trimmedTitle = title.trim()
 
     if (!trimmedTitle) {
-      setErrors({ title: "Title is required" })
+      setErrors({ title: tx.titleRequired })
       return
     }
     if (trimmedTitle.length > 100) {
-      setErrors({ title: "Title must be at most 100 characters" })
+      setErrors({ title: tx.titleMustMost100 })
       return
     }
     if (existingTitles.some((existing) => existing.toLowerCase() === trimmedTitle.toLowerCase())) {
-      setErrors({ title: "A specialty with this title already exists" })
+      setErrors({ title: tx.specialtyTitleAlreadyExists })
       return
     }
 
@@ -90,7 +95,7 @@ const CreateSpecialtyDialog = ({ existingTitles }: { existingTitles: string[] })
       return
     }
 
-    toast.success(`"${trimmedTitle}" created. You can now assign it to doctors.`)
+    toast.success(fmt(tx.created, { name: trimmedTitle }))
     setOpen(false)
     reset()
     void queryClient.invalidateQueries({ queryKey: ["specialties"] })
@@ -107,23 +112,23 @@ const CreateSpecialtyDialog = ({ existingTitles }: { existingTitles: string[] })
       <DialogTrigger asChild>
         <Button>
           <Plus className="h-4 w-4" />
-          Add specialty
+          {tx.addSpecialty}
         </Button>
       </DialogTrigger>
 
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <DialogHeader>
-            <DialogTitle>Add specialty</DialogTitle>
+            <DialogTitle>{tx.addSpecialty}</DialogTitle>
             <DialogDescription>
-              Specialties are assigned to doctors and let patients filter doctors by field.
+              {tx.specialtiesAssignedDoctorsLet}
             </DialogDescription>
           </DialogHeader>
 
           <FormInput
             id="specialty-title"
-            label="Title"
-            placeholder="e.g. Cardiology"
+            label={tx.title}
+            placeholder={tx.eGCardiology}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             error={errors.title}
@@ -132,8 +137,8 @@ const CreateSpecialtyDialog = ({ existingTitles }: { existingTitles: string[] })
 
           <FormTextarea
             id="specialty-description"
-            label="Description (optional)"
-            placeholder="What does this specialty cover?"
+            label={tx.descriptionOptional}
+            placeholder={tx.whatDoesSpecialtyCover}
             rows={3}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
@@ -145,19 +150,19 @@ const CreateSpecialtyDialog = ({ existingTitles }: { existingTitles: string[] })
             </Label>
             <div className="flex items-center gap-3">
               <Avatar className="h-14 w-14 rounded-lg">
-                {previewUrl && <AvatarImage src={previewUrl} alt="Icon preview" className="object-cover" />}
+                {previewUrl && <AvatarImage src={previewUrl} alt={tx.iconPreview} className="object-cover" />}
                 <AvatarFallback className="rounded-lg">
                   <ImagePlus className="h-5 w-5 text-muted-foreground" />
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-                  {icon ? "Change image" : "Upload image"}
+                  {icon ? tx.changeImage : tx.uploadImage}
                 </Button>
                 {icon && (
                   <Button type="button" variant="ghost" size="sm" onClick={() => setIcon(null)}>
                     <X className="h-4 w-4" />
-                    Remove
+                    {tx.remove}
                   </Button>
                 )}
               </div>
@@ -165,7 +170,7 @@ const CreateSpecialtyDialog = ({ existingTitles }: { existingTitles: string[] })
                 ref={fileInputRef}
                 id="specialty-icon"
                 type="file"
-                accept="image/*"
+                accept={ICON_TYPES.join(",")}
                 className="sr-only"
                 onChange={handleFileChange}
               />
@@ -173,17 +178,17 @@ const CreateSpecialtyDialog = ({ existingTitles }: { existingTitles: string[] })
             {errors.icon ? (
               <p role="alert" className="text-sm text-destructive">{errors.icon}</p>
             ) : (
-              <p className="text-xs text-muted-foreground">{icon ? icon.name : "PNG, JPG or SVG, up to 2 MB"}</p>
+              <p className="text-xs text-muted-foreground">{icon ? icon.name : tx.pngJpgSvgUp}</p>
             )}
           </div>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={isPending}>
-              Cancel
+              {tx.cancel}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isPending ? "Creating..." : "Create specialty"}
+              {isPending ? tx.creating : tx.createSpecialty}
             </Button>
           </DialogFooter>
         </form>

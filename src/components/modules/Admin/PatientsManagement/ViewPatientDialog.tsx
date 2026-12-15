@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import { AppointmentStatusBadge, PaymentStatusBadge } from "@/components/shared/cell/AppointmentStatusBadge"
 import StatusBadgeCell from "@/components/shared/cell/StatusBadgeCell"
@@ -22,7 +24,6 @@ interface ViewPatientDialogProps {
   patientId?: string
 }
 
-const yesNo = (value?: boolean) => (value ? "Yes" : "No")
 
 const ageFrom = (dateOfBirth?: string) => {
   if (!dateOfBirth) return null
@@ -42,28 +43,30 @@ const Field = ({ label, value }: { label: string; value?: React.ReactNode }) => 
 )
 
 const HealthSection = ({ health }: { health?: IPatientHealthData | null }) => {
+  const tx = useT().mgmt.patientView
+  const yesNo = (value?: boolean) => (value ? tx.yes : tx.no)
   if (!health) {
-    return <p className="text-sm text-muted-foreground">The patient hasn&apos;t filled in their health profile yet.</p>
+    return <p className="text-sm text-muted-foreground">{tx.patientHasnTFilled}</p>
   }
   const age = ageFrom(health.dateOfBirth)
   return (
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <Field label="Gender" value={<span className="capitalize">{health.gender.toLowerCase()}</span>} />
-      <Field label="Date of birth" value={`${formatDate(health.dateOfBirth)}${age !== null ? ` (${age} yrs)` : ""}`} />
-      <Field label="Blood group" value={BLOOD_GROUP_LABEL[health.bloodGroup]} />
-      <Field label="Height / weight" value={`${health.height || "—"} / ${health.weight || "—"}`} />
-      <Field label="Allergies" value={yesNo(health.hasAllergies)} />
-      <Field label="Diabetes" value={yesNo(health.hasDiabetes)} />
-      <Field label="Smoker" value={yesNo(health.smokingStatus)} />
-      <Field label="Past surgeries" value={yesNo(health.hasPastSurgeries)} />
-      <Field label="Pregnant" value={yesNo(health.pregnancyStatus)} />
-      <Field label="Recent anxiety" value={yesNo(health.recentAnxiety)} />
-      <Field label="Recent depression" value={yesNo(health.recentDepression)} />
-      <Field label="Marital status" value={health.maritalStatus} />
-      <Field label="Diet" value={health.dietaryPreferences} />
-      <Field label="Immunization" value={health.immunizationStatus} />
+      <Field label={tx.gender} value={<span className="capitalize">{health.gender.toLowerCase()}</span>} />
+      <Field label={tx.dateBirth} value={`${formatDate(health.dateOfBirth)}${age !== null ? ` (${age} yrs)` : ""}`} />
+      <Field label={tx.bloodGroup} value={BLOOD_GROUP_LABEL[health.bloodGroup]} />
+      <Field label={tx.heightWeight} value={`${health.height || "—"} / ${health.weight || "—"}`} />
+      <Field label={tx.allergies} value={yesNo(health.hasAllergies)} />
+      <Field label={tx.diabetes} value={yesNo(health.hasDiabetes)} />
+      <Field label={tx.smoker} value={yesNo(health.smokingStatus)} />
+      <Field label={tx.pastSurgeries} value={yesNo(health.hasPastSurgeries)} />
+      <Field label={tx.pregnant} value={yesNo(health.pregnancyStatus)} />
+      <Field label={tx.recentAnxiety} value={yesNo(health.recentAnxiety)} />
+      <Field label={tx.recentDepression} value={yesNo(health.recentDepression)} />
+      <Field label={tx.maritalStatus} value={health.maritalStatus} />
+      <Field label={tx.diet} value={health.dietaryPreferences} />
+      <Field label={tx.immunization} value={health.immunizationStatus} />
       <div className="col-span-2">
-        <Field label="Mental health history" value={health.mentalHealthHistory} />
+        <Field label={tx.mentalHealthHistory} value={health.mentalHealthHistory} />
       </div>
     </dl>
   )
@@ -71,6 +74,7 @@ const HealthSection = ({ health }: { health?: IPatientHealthData | null }) => {
 
 /** Read-only admin view of one patient: account, health profile, reports and visit history. */
 const ViewPatientDialog = ({ open, onOpenChange, patientId }: ViewPatientDialogProps) => {
+  const tx = useT().mgmt.patientView
   const { data, isLoading } = useQuery({
     queryKey: ["patient", patientId],
     queryFn: () => getPatientByIdAction(patientId!),
@@ -84,8 +88,8 @@ const ViewPatientDialog = ({ open, onOpenChange, patientId }: ViewPatientDialogP
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-4xl">
         <DialogHeader className="shrink-0 border-b px-6 py-5 pr-14">
-          <DialogTitle>Patient profile</DialogTitle>
-          <DialogDescription>Account, health profile, medical reports and visit history.</DialogDescription>
+          <DialogTitle>{tx.patientProfile}</DialogTitle>
+          <DialogDescription>{tx.accountHealthProfileMedical}</DialogDescription>
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -111,24 +115,24 @@ const ViewPatientDialog = ({ open, onOpenChange, patientId }: ViewPatientDialogP
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadgeCell status={patient.user.status as UserStatus} />
                     <Badge variant={patient.user.emailVerified ? "secondary" : "outline"}>
-                      {patient.user.emailVerified ? "Email verified" : "Email not verified"}
+                      {patient.user.emailVerified ? tx.emailVerified : tx.emailNotVerified}
                     </Badge>
                   </div>
                   <dl className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
-                    <Field label="Contact" value={patient.contactNumber} />
-                    <Field label="Address" value={patient.address} />
-                    <Field label="Joined" value={formatDate(patient.createdAt)} />
-                    <Field label="Last updated" value={formatDate(patient.updatedAt)} />
+                    <Field label={tx.contact} value={patient.contactNumber} />
+                    <Field label={tx.address} value={patient.address} />
+                    <Field label={tx.joined} value={formatDate(patient.createdAt)} />
+                    <Field label={tx.lastUpdated} value={formatDate(patient.updatedAt)} />
                   </dl>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                   {[
-                    { label: "Upcoming", value: patient.appointmentSummary.SCHEDULED + patient.appointmentSummary.INPROGRESS },
-                    { label: "Completed", value: patient.appointmentSummary.COMPLETED },
-                    { label: "Cancelled", value: patient.appointmentSummary.CANCELED },
-                    { label: "Prescriptions", value: patient._count.prescriptions },
-                    { label: "Total paid", value: formatCurrency(patient.appointmentSummary.totalPaid) },
+                    { label: tx.upcoming, value: patient.appointmentSummary.SCHEDULED + patient.appointmentSummary.INPROGRESS },
+                    { label: tx.completed, value: patient.appointmentSummary.COMPLETED },
+                    { label: tx.cancelled, value: patient.appointmentSummary.CANCELED },
+                    { label: tx.prescriptions, value: patient._count.prescriptions },
+                    { label: tx.totalPaid, value: formatCurrency(patient.appointmentSummary.totalPaid) },
                   ].map((item) => (
                     <div key={item.label} className="rounded-lg border p-3">
                       <p className="text-xs text-muted-foreground">{item.label}</p>
@@ -138,14 +142,14 @@ const ViewPatientDialog = ({ open, onOpenChange, patientId }: ViewPatientDialogP
                 </div>
 
                 <section className="rounded-lg border p-4">
-                  <h3 className="mb-3 text-sm font-semibold">Health profile</h3>
+                  <h3 className="mb-3 text-sm font-semibold">{tx.healthProfile}</h3>
                   <HealthSection health={patient.patientHealthData} />
                 </section>
 
                 <section className="rounded-lg border p-4">
                   <h3 className="mb-3 text-sm font-semibold">Medical reports ({patient.medicalReports.length})</h3>
                   {patient.medicalReports.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No reports uploaded.</p>
+                    <p className="text-sm text-muted-foreground">{tx.noReportsUploaded}</p>
                   ) : (
                     <ul className="space-y-2">
                       {patient.medicalReports.map((report) => (
@@ -168,18 +172,18 @@ const ViewPatientDialog = ({ open, onOpenChange, patientId }: ViewPatientDialogP
 
                 <section className="rounded-lg border p-4">
                   <h3 className="mb-3 text-sm font-semibold">
-                    Recent appointments
+                    {tx.recentAppointments}
                     {patient._count.appointments > patient.appointments.length &&
-                      ` (latest ${patient.appointments.length} of ${patient._count.appointments})`}
+                      ` ${fmt(tx.latestOf, { n: patient.appointments.length, total: patient._count.appointments })}`}
                   </h3>
                   {patient.appointments.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No appointments yet.</p>
+                    <p className="text-sm text-muted-foreground">{tx.noAppointmentsYet}</p>
                   ) : (
                     <ul className="divide-y">
                       {patient.appointments.map((appointment) => (
                         <li key={appointment.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 text-sm">
                           <div className="min-w-48 flex-1">
-                            <p className="font-medium">{appointment.doctor?.name ?? "Doctor"}</p>
+                            <p className="font-medium">{appointment.doctor?.name ?? tx.doctor}</p>
                             <p className="text-xs text-muted-foreground">
                               {formatClinicDateTime(appointment.expectedTime)}
                               {appointment.tokenCode ? ` · ${appointment.tokenCode}` : ""}
@@ -193,12 +197,12 @@ const ViewPatientDialog = ({ open, onOpenChange, patientId }: ViewPatientDialogP
                           <div className="flex gap-3 text-xs">
                             {appointment.payment && appointment.payment.status !== "UNPAID" && (
                               <a href={`/api/invoices/${appointment.id}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                                Invoice
+                                {tx.invoice}
                               </a>
                             )}
                             {appointment.prescription?.pdfUrl && (
                               <a href={`/api/prescriptions/${appointment.prescription.id}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                                Prescription
+                                {tx.prescription}
                               </a>
                             )}
                           </div>

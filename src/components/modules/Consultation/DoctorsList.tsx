@@ -1,5 +1,6 @@
 "use client"
 
+import { ui } from "@/lib/theme"
 import { fmt } from "@/i18n/define"
 import { useT } from "@/i18n/I18nProvider"
 
@@ -346,8 +347,9 @@ const DoctorsList = ({
               return (
                 <article
                   key={String(doctor.id)}
-                  className="group flex h-full flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-[0_1px_2px_0_rgb(15_23_42/0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5"
+                  className={cn(ui.hoverCard, "flex h-full flex-col p-5")}
                 >
+                  <span className={ui.cornerBlob} aria-hidden="true" />
                   <div className="flex items-start gap-4">
                     <Avatar className="size-16 rounded-2xl">
                       <AvatarImage src={doctor.profilePhoto} alt="" className="object-cover" />

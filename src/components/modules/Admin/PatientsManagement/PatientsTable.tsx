@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import ConfirmActionDialog from "@/components/shared/ConfirmActionDialog"
 import DateCell from "@/components/shared/cell/DateCell"
@@ -38,29 +40,29 @@ const PATIENT_FILTER_DEFINITIONS = [
   serverManagedFilter.single(BLOOD_GROUP_FILTER_KEY),
 ]
 
-const FILTER_CONFIGS: DataTableFilterConfig[] = [
+const buildFilterConfigs = (tx: Record<"fAccount" | "fActive" | "fBlocked" | "fGender" | "fMale" | "fFemale" | "fOther" | "fBlood", string>): DataTableFilterConfig[] => [
   {
     id: STATUS_FILTER_KEY,
-    label: "Account",
+    label: tx.fAccount,
     type: "single-select",
     options: [
-      { label: "Active", value: "ACTIVE" },
-      { label: "Blocked", value: "BLOCKED" },
+      { label: tx.fActive, value: "ACTIVE" },
+      { label: tx.fBlocked, value: "BLOCKED" },
     ],
   },
   {
     id: GENDER_FILTER_KEY,
-    label: "Gender",
+    label: tx.fGender,
     type: "single-select",
     options: [
-      { label: "Male", value: "MALE" },
-      { label: "Female", value: "FEMALE" },
-      { label: "Other", value: "OTHER" },
+      { label: tx.fMale, value: "MALE" },
+      { label: tx.fFemale, value: "FEMALE" },
+      { label: tx.fOther, value: "OTHER" },
     ],
   },
   {
     id: BLOOD_GROUP_FILTER_KEY,
-    label: "Blood group",
+    label: tx.fBlood,
     type: "single-select",
     options: Object.entries(BLOOD_GROUP_LABEL).map(([value, label]) => ({ label, value })),
   },
@@ -68,6 +70,8 @@ const FILTER_CONFIGS: DataTableFilterConfig[] = [
 
 /** Admin-only list of patient accounts: monitor, edit contact details, block/unblock, delete. */
 const PatientsTable = ({ initialQueryString }: { initialQueryString: string }) => {
+  const tx = useT().mgmt.patients
+  const filterConfigs = useMemo(() => buildFilterConfigs(tx), [tx])
   const searchParams = useSearchParams()
   const [statusTarget, setStatusTarget] = useState<IAdminPatient | null>(null)
 
@@ -126,7 +130,7 @@ const PatientsTable = ({ initialQueryString }: { initialQueryString: string }) =
       {
         id: "name",
         accessorKey: "name",
-        header: "Patient",
+        header: tx.patient,
         cell: ({ row }) => (
           <UserInfoCell name={row.original.name} email={row.original.email} profilePhoto={row.original.profilePhoto ?? undefined} />
         ),
@@ -134,17 +138,17 @@ const PatientsTable = ({ initialQueryString }: { initialQueryString: string }) =
       {
         id: "contactNumber",
         accessorKey: "contactNumber",
-        header: "Contact",
+        header: tx.contact,
         enableSorting: false,
         cell: ({ row }) => <span className="text-sm">{row.original.contactNumber || "-"}</span>,
       },
       {
         id: "health",
-        header: "Health",
+        header: tx.health,
         enableSorting: false,
         cell: ({ row }) => {
           const health = row.original.patientHealthData
-          if (!health) return <span className="text-xs text-muted-foreground">Not filled</span>
+          if (!health) return <span className="text-xs text-muted-foreground">{tx.notFilled}</span>
           return (
             <div className="flex flex-wrap gap-1">
               <Badge variant="secondary" className="font-normal capitalize">{health.gender.toLowerCase()}</Badge>
@@ -155,42 +159,42 @@ const PatientsTable = ({ initialQueryString }: { initialQueryString: string }) =
       },
       {
         id: "visits",
-        header: "Visits",
+        header: tx.visits,
         enableSorting: false,
         cell: ({ row }) => <span className="text-sm tabular-nums">{row.original._count.appointments}</span>,
       },
       {
         id: "status",
-        header: "Account",
+        header: tx.account,
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex flex-col items-start gap-1">
             <StatusBadgeCell status={(row.original.user?.status ?? "ACTIVE") as UserStatus} />
-            {!row.original.user?.emailVerified && <span className="text-xs text-muted-foreground">Email not verified</span>}
+            {!row.original.user?.emailVerified && <span className="text-xs text-muted-foreground">{tx.emailNotVerified}</span>}
           </div>
         ),
       },
       {
         id: "createdAt",
         accessorKey: "createdAt",
-        header: "Joined",
+        header: tx.joined,
         cell: ({ row }) => <DateCell date={row.original.createdAt} />,
       },
       {
         id: "access",
-        header: "Access",
+        header: tx.access,
         enableSorting: false,
         cell: ({ row }) => {
           const blocked = row.original.user?.status === "BLOCKED"
           return (
             <Button size="sm" variant={blocked ? "outline" : "ghost"} onClick={() => setStatusTarget(row.original)}>
-              {blocked ? "Unblock" : "Block"}
+              {blocked ? tx.unblock : tx.block}
             </Button>
           )
         },
       },
     ],
-    [],
+    [tx],
   )
 
   const statusTargetBlocked = statusTarget?.user?.status === "BLOCKED"
@@ -198,26 +202,26 @@ const PatientsTable = ({ initialQueryString }: { initialQueryString: string }) =
   return (
     <>
       <PageHeader
-        eyebrow="User management"
-        title="Patients"
-        description="Monitor patient accounts, review their visits and health records, correct contact details, and block or remove accounts."
+        eyebrow={tx.userManagement}
+        title={tx.patients}
+        description={tx.monitorPatientAccountsReview}
       />
 
       <DataTable
         data={patients}
         columns={columns}
         isLoading={isLoading || isFetching || isRouteRefreshPending}
-        emptyMessage="No patients found."
+        emptyMessage={tx.noPatientsFound}
         sorting={{ state: optimisticSortingState, onSortingChange: handleSortingChange }}
         pagination={{ state: optimisticPaginationState, onPaginationChange: handlePaginationChange }}
         search={{
           initialValue: searchTermFromUrl,
-          placeholder: "Search by name, email, phone or address...",
+          placeholder: tx.searchByNameEmail,
           debounceMs: 700,
           onDebouncedChange: handleDebouncedSearchChange,
         }}
         filters={{
-          configs: FILTER_CONFIGS,
+          configs: filterConfigs,
           values: filterValuesForTable,
           onFilterChange: handleFilterChange,
           onClearAll: clearAllFilters,
@@ -233,42 +237,39 @@ const PatientsTable = ({ initialQueryString }: { initialQueryString: string }) =
       <ConfirmActionDialog
         open={isDeleteDialogOpen}
         onOpenChange={onDeleteOpenChange}
-        title="Delete patient"
+        title={tx.deletePatient}
         description={
           <>
             Remove <strong>{deletingItem?.name}</strong> ({deletingItem?.email})? They are signed out and can no longer log in.
             Their upcoming appointments are cancelled; past visits, prescriptions and reports are kept.
           </>
         }
-        confirmLabel="Delete"
-        pendingLabel="Deleting..."
+        confirmLabel={tx.delete}
+        pendingLabel={tx.deleting}
         destructive
         action={() => deletePatientAction(deletingItem!.id)}
         invalidateKeys={[["patients"], ["dashboard-stats"]]}
-        successMessage="Patient deleted"
+        successMessage={tx.patientDeleted}
       />
 
       <ConfirmActionDialog
         open={!!statusTarget}
         onOpenChange={(open) => !open && setStatusTarget(null)}
-        title={statusTargetBlocked ? "Unblock patient" : "Block patient"}
+        title={statusTargetBlocked ? tx.unblockPatient : tx.blockPatient}
         description={
           statusTargetBlocked ? (
-            <>Restore access for <strong>{statusTarget?.name}</strong>? They&apos;ll be able to sign in and book again.</>
+            fmt(tx.unblockConfirm, { name: statusTarget?.name ?? "" })
           ) : (
-            <>
-              Block <strong>{statusTarget?.name}</strong>? They won&apos;t be able to sign in or book until unblocked. Existing
-              appointments are not changed.
-            </>
+            fmt(tx.blockConfirm, { name: statusTarget?.name ?? "" })
           )
         }
-        confirmLabel={statusTargetBlocked ? "Unblock" : "Block"}
+        confirmLabel={statusTargetBlocked ? tx.unblock : tx.block}
         destructive={!statusTargetBlocked}
         action={() =>
           changeUserStatusAction({ userId: statusTarget!.userId, userStatus: statusTargetBlocked ? "ACTIVE" : "BLOCKED" })
         }
         invalidateKeys={[["patients"]]}
-        successMessage={statusTargetBlocked ? "Patient unblocked" : "Patient blocked"}
+        successMessage={statusTargetBlocked ? tx.patientUnblocked : tx.patientBlocked}
       />
     </>
   )

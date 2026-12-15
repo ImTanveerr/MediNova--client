@@ -1,4 +1,4 @@
-import PrescriptionsTable from "@/components/modules/Medical/PrescriptionsTable"
+import PrescriptionsTable from "@/components/modules/Prescriptions/PrescriptionsTable"
 
 const PrescriptionsManagementPage = () => {
   return <PrescriptionsTable mode="admin" />

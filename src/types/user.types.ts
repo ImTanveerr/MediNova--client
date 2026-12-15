@@ -1,4 +1,4 @@
-import { UserRole } from "@/lib/authUtils";
+import { UserRole } from "@/lib/auth/authUtils";
 
 export interface UserInfo {
     id : string;

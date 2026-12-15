@@ -2,6 +2,7 @@
 
 import { runAction } from "@/lib/http/actionUtils"
 import { httpClient } from "@/lib/http/httpClient"
+import { withSubmissionKey } from "@/lib/http/idempotency"
 import {
   type IAppointment,
   type IBookAppointmentPayload,
@@ -9,30 +10,32 @@ import {
   type IInitiatePaymentResult,
 } from "@/types/appointment.types"
 
-export const bookAppointment = async (payload: IBookAppointmentPayload) => {
+export const bookAppointment = async (payload: IBookAppointmentPayload, key?: string) => {
   try {
-    return await httpClient.post<IBookAppointmentResult>("/appointments/book-appointment", payload)
+    return await httpClient.post<IBookAppointmentResult>("/appointments/book-appointment", payload, withSubmissionKey(key))
   } catch (error) {
     throw error
   }
 }
 
-export const bookAppointmentWithPayLater = async (payload: IBookAppointmentPayload) => {
+export const bookAppointmentWithPayLater = async (payload: IBookAppointmentPayload, key?: string) => {
   try {
     return await httpClient.post<IBookAppointmentResult>(
       "/appointments/book-appointment-with-pay-later",
       payload,
+      withSubmissionKey(key),
     )
   } catch (error) {
     throw error
   }
 }
 
-export const initiateAppointmentPayment = async (appointmentId: string) => {
+export const initiateAppointmentPayment = async (appointmentId: string, key?: string) => {
   try {
     return await httpClient.post<IInitiatePaymentResult>(
       `/appointments/initiate-payment/${appointmentId}`,
       {},
+      withSubmissionKey(key),
     )
   } catch (error) {
     throw error

@@ -2,6 +2,7 @@
 
 import { runAction } from "@/lib/http/actionUtils"
 import { httpClient } from "@/lib/http/httpClient"
+import { withSubmissionKey } from "@/lib/http/idempotency"
 import {
   type IAdminPayment,
   type IAdminPaymentDetails,
@@ -24,9 +25,9 @@ export const getPaymentByIdAction = async (id: string) =>
 export const syncPaymentAction = async (id: string) =>
   runAction(() => httpClient.post<IAdminPaymentDetails>(`${paymentPath(id)}/sync`, {}), "Couldn't check with Stripe")
 
-export const recordCashPaymentAction = async (id: string, note?: string) =>
+export const recordCashPaymentAction = async (id: string, note?: string, key?: string) =>
   runAction(
-    () => httpClient.post<IAdminPaymentDetails>(`${paymentPath(id)}/record-cash`, note ? { note } : {}),
+    () => httpClient.post<IAdminPaymentDetails>(`${paymentPath(id)}/record-cash`, note ? { note } : {}, withSubmissionKey(key)),
     "Couldn't record the cash payment",
   )
 

@@ -20,6 +20,10 @@ export const site = defineMessages(
       title: "Something went wrong",
       text: "Please try again. If it keeps happening, reload the page.",
       retry: "Try again",
+      /** Inside a dashboard: the rest of the dashboard still works. */
+      sectionText: "This part of the page couldn't load. The rest of your dashboard still works.",
+      backHome: "Back to dashboard home",
+      reference: "Reference: {code}",
     },
   },
   {
@@ -40,6 +44,9 @@ export const site = defineMessages(
       title: "কিছু একটা সমস্যা হয়েছে",
       text: "আবার চেষ্টা করুন। বারবার হলে পেজটি রিলোড করুন।",
       retry: "আবার চেষ্টা করুন",
+      sectionText: "পেজের এই অংশটি লোড হয়নি। ড্যাশবোর্ডের বাকি অংশ ঠিকমতো কাজ করছে।",
+      backHome: "ড্যাশবোর্ডের মূল পাতায় ফিরুন",
+      reference: "রেফারেন্স: {code}",
     },
   },
 )

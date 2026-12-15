@@ -1,3 +1,5 @@
+import { localizeError } from "@/i18n/errors";
+import { getLocale } from "@/i18n/server";
 import { type ApiErrorResponse, type ApiResponse } from "@/types/api.types";
 
 /** Extracts the backend's error message from an axios error, falling back to a generic one. */
@@ -24,6 +26,13 @@ export const getActionErrorMessage = (error: unknown, fallbackMessage: string): 
   return fallbackMessage;
 };
 
+/** The error message in the visitor's language (the API and forms speak English). */
+export const errorMessageFor = async (error: unknown, fallbackMessage: string): Promise<string> =>
+  localizeError(getActionErrorMessage(error, fallbackMessage), await getLocale());
+
+/** An API message in the visitor's language. */
+export const localizeMessage = async (message: string): Promise<string> => localizeError(message, await getLocale());
+
 /**
  * Runs a service call and converts thrown errors into an `ApiErrorResponse`, so server actions
  * always return a serialisable result (thrown errors are masked by Next.js in production).
@@ -37,7 +46,7 @@ export const runAction = async <TData>(
   } catch (error: unknown) {
     return {
       success: false,
-      message: getActionErrorMessage(error, fallbackMessage),
+      message: await errorMessageFor(error, fallbackMessage),
     };
   }
 };

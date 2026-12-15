@@ -7,6 +7,9 @@ import {
     MessageSquareReply,
     Package,
     Pill,
+    ScrollText,
+    BedDouble,
+    CalendarOff,
     Calendar,
     CalendarClock,
     CalendarDays,
@@ -37,6 +40,9 @@ import {
 // pulled all ~1,500 icons into every page bundle (and slowed every dev compile).
 // Add an entry here when a nav item or StatsCard uses a new icon name.
 const ICONS: Record<string, LucideIcon> = {
+    ScrollText,
+    BedDouble,
+    CalendarOff,
     Activity,
     HandHeart,
     MessageSquareReply,

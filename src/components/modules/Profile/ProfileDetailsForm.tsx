@@ -1,6 +1,7 @@
 "use client"
 import { fmt } from "@/i18n/define"
 import { useT } from "@/i18n/I18nProvider"
+import { PHONE_PATTERN, PROFILE_LIMITS } from "@/validations/profile.validation"
 
 import { FormInput } from "@/components/shared/form/FormInput"
 import { Button } from "@/components/ui/button"
@@ -30,7 +31,6 @@ interface ProfileDetailsFormProps {
 type Gender = "MALE" | "FEMALE" | "OTHER"
 
 // Same rules as the backend's updateMyProfileZodSchema.
-const PHONE_PATTERN = /^\+?[0-9][0-9\s-]{9,16}$/
 
 /** Name, contact number and (patients/doctors) address — for every role. */
 const ProfileDetailsForm = ({ initial, showAddress, onDone, gender }: ProfileDetailsFormProps) => {
@@ -60,10 +60,10 @@ const ProfileDetailsForm = ({ initial, showAddress, onDone, gender }: ProfileDet
     const address = values.address.trim()
 
     const nextErrors: typeof errors = {}
-    if (name.length < 2) nextErrors.name = t.nameShort
-    else if (name.length > 100) nextErrors.name = t.nameLong
+    if (name.length < PROFILE_LIMITS.nameMin) nextErrors.name = t.nameShort
+    else if (name.length > PROFILE_LIMITS.nameMax) nextErrors.name = t.nameLong
     if (contactNumber && !PHONE_PATTERN.test(contactNumber)) nextErrors.contactNumber = t.phoneInvalid
-    if (address.length > 200) nextErrors.address = t.addressLong
+    if (address.length > PROFILE_LIMITS.addressMax) nextErrors.address = t.addressLong
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 

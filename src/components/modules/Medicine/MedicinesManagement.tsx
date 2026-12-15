@@ -1,5 +1,6 @@
 "use client"
 import { fmt } from "@/i18n/define"
+import { useIsAdmin } from "@/providers/ViewerRoleProvider"
 import { useT } from "@/i18n/I18nProvider"
 
 import ConfirmActionDialog from "@/components/shared/ConfirmActionDialog"
@@ -23,6 +24,8 @@ import MedicineFormDialog from "./MedicineFormDialog"
 
 const MedicinesManagement = () => {
   const tx = useT().mgmt.medicines
+  // Pharmacists keep the catalog current; removing a medicine stays with admins.
+  const isAdmin = useIsAdmin()
   const queryClient = useQueryClient()
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(1)
@@ -101,7 +104,7 @@ const MedicinesManagement = () => {
                       <div className="flex justify-end gap-1">
                         <Button size="icon" variant="ghost" aria-label={`Edit ${m.name}`} onClick={() => open(m)}><Pencil className="size-4" /></Button>
                         <Button size="icon" variant="ghost" aria-label={m.isActive ? `Hide ${m.name}` : `Show ${m.name}`} onClick={() => void toggle(m)}>{m.isActive ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</Button>
-                        <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" aria-label={`Delete ${m.name}`} onClick={() => setDeleting(m)}><Trash2 className="size-4" /></Button>
+                        {isAdmin && <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" aria-label={`Delete ${m.name}`} onClick={() => setDeleting(m)}><Trash2 className="size-4" /></Button>}
                       </div>
                     </TableCell>
                   </TableRow>

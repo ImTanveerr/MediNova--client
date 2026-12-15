@@ -29,6 +29,7 @@ interface AdminsTableProps {
 
 const AdminsTable = ({ currentUserEmail, isSuperAdmin }: AdminsTableProps) => {
   const tx = useT().mgmt.admins
+  const roleNames = useT().hospital.roles
   const { data: response, isLoading, isFetching, error } = useQuery({
     queryKey: ["admins"],
     queryFn: getAdmins,
@@ -68,7 +69,11 @@ const AdminsTable = ({ currentUserEmail, isSuperAdmin }: AdminsTableProps) => {
         id: "role",
         header: tx.role,
         cell: ({ row }) =>
-          row.original.user?.role === "SUPER_ADMIN" ? <Badge>{tx.superAdmin}</Badge> : <Badge variant="secondary">{tx.admin}</Badge>,
+          row.original.user?.role === "SUPER_ADMIN" ? (
+            <Badge>{tx.superAdmin}</Badge>
+          ) : (
+            <Badge variant="secondary">{row.original.user?.role ? roleNames[row.original.user.role] : tx.admin}</Badge>
+          ),
       },
       {
         id: "contactNumber",
@@ -100,7 +105,7 @@ const AdminsTable = ({ currentUserEmail, isSuperAdmin }: AdminsTableProps) => {
         },
       },
     ],
-    [currentUserEmail, isSuperAdmin, tx],
+    [currentUserEmail, isSuperAdmin, tx, roleNames],
   )
 
   const statusTargetBlocked = statusTarget?.user?.status === "BLOCKED"

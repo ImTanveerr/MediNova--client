@@ -30,7 +30,7 @@ export interface IAdmin {
 
 export interface ICreateAdminPayload {
   password: string;
-  role: "ADMIN" | "SUPER_ADMIN";
+  role: "ADMIN" | "SUPER_ADMIN" | "RECEPTIONIST" | "NURSE" | "LAB_TECHNICIAN" | "PHARMACIST";
   admin: {
     name: string;
     email: string;

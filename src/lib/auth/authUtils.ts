@@ -1,4 +1,32 @@
-export type UserRole = "SUPER_ADMIN" | "ADMIN" | "DOCTOR" | "PATIENT";
+export type StaffRole = "RECEPTIONIST" | "NURSE" | "LAB_TECHNICIAN" | "PHARMACIST";
+export type UserRole = "SUPER_ADMIN" | "ADMIN" | "DOCTOR" | "PATIENT" | StaffRole;
+
+export const STAFF_ROLES: StaffRole[] = ["RECEPTIONIST", "NURSE", "LAB_TECHNICIAN", "PHARMACIST"];
+export const isStaffRole = (role: string | null | undefined): role is StaffRole => STAFF_ROLES.includes(role as StaffRole);
+
+/**
+ * Hospital staff use the admin dashboard, but each role may open only its own pages
+ * (the API enforces the same split). The dashboard home itself is open to all of them.
+ */
+export const STAFF_PAGES: Record<StaffRole, string[]> = {
+    RECEPTIONIST: [
+        "/admin/dashboard/appointments-management",
+        "/admin/dashboard/payments-management",
+        "/admin/dashboard/patients-management",
+        "/admin/dashboard/waitlist",
+        "/admin/dashboard/doctor-leave",
+        "/admin/dashboard/bed-board",
+        "/admin/dashboard/admissions",
+    ],
+    NURSE: ["/admin/dashboard/bed-board", "/admin/dashboard/admissions", "/admin/dashboard/patients-management"],
+    LAB_TECHNICIAN: ["/admin/dashboard/diagnostics-management"],
+    PHARMACIST: ["/admin/dashboard/medicine-orders", "/admin/dashboard/medicines"],
+};
+
+/** Whether a staff member may open this admin-dashboard page. */
+export const staffCanOpen = (role: StaffRole, pathname: string) =>
+    pathname === "/admin/dashboard" ||
+    STAFF_PAGES[role].some((page) => pathname === page || pathname.startsWith(`${page}/`));
 
 export const authRoutes = [ "/login", "/register", "/forgot-password", "/reset-password", "/verify-email" ];
 
@@ -59,7 +87,7 @@ export const getRouteOwner = (pathname : string) : "SUPER_ADMIN" | "ADMIN" | "DO
 }
 
 export const getDefaultDashboardRoute = (role : UserRole) => {
-    if(role === "ADMIN" || role === "SUPER_ADMIN") {
+    if(role === "ADMIN" || role === "SUPER_ADMIN" || isStaffRole(role)) {
         return "/admin/dashboard";
     }
     if(role === "DOCTOR") {
@@ -97,6 +125,10 @@ export const isValidRedirectForRole = (redirectPath : string, role : UserRole) =
 
     if(routeOwner === role){
         return true;
+    }
+
+    if(routeOwner === "ADMIN" && isStaffRole(role)){
+        return staffCanOpen(role, sanitizedRedirectPath);
     }
 
     return false;

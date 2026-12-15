@@ -1,5 +1,6 @@
 import { type Locale } from "./config"
 import { admin } from "./messages/admin"
+import { audit } from "./messages/audit"
 import { auth } from "./messages/auth"
 import { common } from "./messages/common"
 import { consult } from "./messages/consult"
@@ -10,6 +11,7 @@ import { site } from "./messages/site"
 import { diagnostics } from "./messages/diagnostics"
 import { family } from "./messages/family"
 import { home } from "./messages/home"
+import { hospital } from "./messages/hospital"
 import { lab } from "./messages/lab"
 import { ngo } from "./messages/ngo"
 import { medicine } from "./messages/medicine"
@@ -21,7 +23,7 @@ import { reviews } from "./messages/reviews"
 import { shell } from "./messages/shell"
 
 // Add each area's messages here. `bn` is type-checked against `en`.
-const all = { common, shell, home, auth, consult, diagnostics, plans, medicine, patient, reviews, family, lab, admin, ngo, dash, profile, svc, doc, mgmt, site }
+const all = { common, shell, audit, hospital, home, auth, consult, diagnostics, plans, medicine, patient, reviews, family, lab, admin, ngo, dash, profile, svc, doc, mgmt, site }
 
 type Area = keyof typeof all
 type Pick<L extends "en" | "bn"> = { [A in Area]: (typeof all)[A][L] }

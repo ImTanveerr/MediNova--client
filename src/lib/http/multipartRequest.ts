@@ -1,5 +1,5 @@
 // Server-side only: imported from "use server" service files.
-import { getActionErrorMessage } from "@/lib/http/actionUtils";
+import { errorMessageFor, localizeMessage } from "@/lib/http/actionUtils";
 import { type ApiErrorResponse, type ApiResponse } from "@/types/api.types";
 import { cookies } from "next/headers";
 import { fetchWithConnectionRetry } from "@/lib/http/retryOnConnectionRefused";
@@ -32,11 +32,11 @@ export const sendMultipart = async <TData>(
     const body = await res.json().catch(() => null);
 
     if (!res.ok || !body?.success) {
-      return { success: false, message: body?.message || fallbackMessage };
+      return { success: false, message: await localizeMessage(body?.message || fallbackMessage) };
     }
 
     return body as ApiResponse<TData>;
   } catch (error) {
-    return { success: false, message: getActionErrorMessage(error, fallbackMessage) };
+    return { success: false, message: await errorMessageFor(error, fallbackMessage) };
   }
 };

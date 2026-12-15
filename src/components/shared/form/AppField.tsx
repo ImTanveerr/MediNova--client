@@ -1,5 +1,9 @@
+"use client";
+
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { localizeError } from "@/i18n/errors";
+import { useLocale } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import type { AnyFieldApi } from "@tanstack/react-form";
 import React from "react";
@@ -38,7 +42,8 @@ const AppField = ({
     disabled = false,
 } : AppFieldProps) => {
 
-    const firstError = field.state.meta.isTouched && field.state.meta.errors.length > 0 ? getErrorMessage(field.state.meta.errors[0]) : null;
+    const locale = useLocale();
+    const firstError = field.state.meta.isTouched && field.state.meta.errors.length > 0 ? localizeError(getErrorMessage(field.state.meta.errors[0]), locale) : null;
 
     const hasError = firstError !== null;
 

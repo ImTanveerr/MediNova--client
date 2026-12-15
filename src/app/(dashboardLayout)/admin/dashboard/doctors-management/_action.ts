@@ -1,32 +1,10 @@
 "use server"
 
 import { createDoctor, deleteDoctor, getDoctorById, updateDoctor } from "@/services/doctor.services"
+import { errorMessageFor, localizeMessage } from "@/lib/http/actionUtils"
 import { type ApiErrorResponse, type ApiResponse } from "@/types/api.types"
 import { type ICreateDoctorPayload, type IDoctor, type IDoctorDetails, type IUpdateDoctorPayload } from "@/types/doctor.types"
 import { createDoctorServerZodSchema, updateDoctorServerZodSchema } from "@/validations/doctor.validation"
-
-const getActionErrorMessage = (error: unknown, fallbackMessage: string) => {
-  if (
-    error &&
-    typeof error === "object" &&
-    "response" in error &&
-    error.response &&
-    typeof error.response === "object" &&
-    "data" in error.response &&
-    error.response.data &&
-    typeof error.response.data === "object" &&
-    "message" in error.response.data &&
-    typeof error.response.data.message === "string"
-  ) {
-    return error.response.data.message
-  }
-
-  if (error instanceof Error) {
-    return error.message
-  }
-
-  return fallbackMessage
-}
 
 export const createDoctorAction = async (
   payload: ICreateDoctorPayload,
@@ -36,7 +14,7 @@ export const createDoctorAction = async (
   if (!parsedPayload.success) {
     return {
       success: false,
-      message: parsedPayload.error.issues[0]?.message || "Invalid input",
+      message: await localizeMessage(parsedPayload.error.issues[0]?.message || "Invalid input"),
     }
   }
 
@@ -45,7 +23,7 @@ export const createDoctorAction = async (
   } catch (error: unknown) {
     return {
       success: false,
-      message: getActionErrorMessage(error, "Failed to create doctor"),
+      message: await errorMessageFor(error, "Failed to create doctor"),
     }
   }
 }
@@ -59,7 +37,7 @@ export const updateDoctorAction = async (
   if (!parsedPayload.success) {
     return {
       success: false,
-      message: parsedPayload.error.issues[0]?.message || "Invalid input",
+      message: await localizeMessage(parsedPayload.error.issues[0]?.message || "Invalid input"),
     }
   }
 
@@ -68,7 +46,7 @@ export const updateDoctorAction = async (
   } catch (error: unknown) {
     return {
       success: false,
-      message: getActionErrorMessage(error, "Failed to update doctor"),
+      message: await errorMessageFor(error, "Failed to update doctor"),
     }
   }
 }
@@ -88,7 +66,7 @@ export const deleteDoctorAction = async (
   } catch (error: unknown) {
     return {
       success: false,
-      message: getActionErrorMessage(error, "Failed to delete doctor"),
+      message: await errorMessageFor(error, "Failed to delete doctor"),
     }
   }
 }
@@ -108,7 +86,7 @@ export const getDoctorByIdAction = async (
   } catch (error: unknown) {
     return {
       success: false,
-      message: getActionErrorMessage(error, "Failed to fetch doctor details"),
+      message: await errorMessageFor(error, "Failed to fetch doctor details"),
     }
   }
 }

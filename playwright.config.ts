@@ -1,4 +1,8 @@
 import { defineConfig, devices } from "@playwright/test"
+import { existsSync } from "node:fs"
+
+// Test accounts for the signed-in tests (e2e/signed-in.spec.ts) live in .env.e2e, which git ignores.
+if (existsSync(".env.e2e")) process.loadEnvFile(".env.e2e")
 
 /**
  * Browser tests for the public site. They need the frontend (and backend) running:

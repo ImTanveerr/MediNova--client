@@ -7,6 +7,8 @@ import { ApiErrorResponse } from "@/types/api.types";
 import { ILoginResponse } from "@/types/auth.types";
 import { ILoginPayload, loginZodSchema } from "@/validations/auth.validation";
 import { isAxiosError } from "axios";
+import { cookies } from "next/headers";
+import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE } from "@/i18n/config";
 
 /** Turns backend / network failures into a message a user can act on. */
 const getLoginErrorMessage = (error: unknown): string => {
@@ -63,6 +65,16 @@ export const loginAction = async (payload : ILoginPayload, redirectPath ?: strin
         await setTokenInCookies("accessToken", accessToken);
         await setTokenInCookies("refreshToken", refreshToken);
         await setTokenInCookies("better-auth.session_token", token, 24 * 60 * 60); // 1 day in seconds
+
+        // If they chose Bangla before signing in, save it on the account so emails and alerts match.
+        const locale = (await cookies()).get(LOCALE_COOKIE)?.value;
+        if (isLocale(locale) && locale !== DEFAULT_LOCALE) {
+            await httpClient
+                .patch("/users/me/language", { language: locale }, {
+                    headers: { Cookie: `accessToken=${accessToken}; better-auth.session_token=${token}` },
+                })
+                .catch(() => undefined);
+        }
 
         const role = user.role as UserRole;
 

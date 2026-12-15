@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDefaultDashboardRoute, getRouteOwner, isAuthRoute, UserRole } from "./lib/auth/authUtils";
+import { getDefaultDashboardRoute, getRouteOwner, isAuthRoute, isStaffRole, staffCanOpen, UserRole } from "./lib/auth/authUtils";
 import { jwtUtils } from "./lib/auth/jwtUtils";
 import { isTokenExpiringSoon } from "./lib/auth/tokenUtils";
 import { getNewTokensWithRefreshToken, getSessionUser, getUserInfo } from "./services/auth.services";
@@ -192,6 +192,14 @@ export async function proxy (request : NextRequest) {
        }
 
        //Rule-6 User trying to visit role based protected but doesn't have required role -> redirect to their default dashboard
+
+       // Hospital staff share the admin dashboard, limited to their own pages.
+       if(routerOwner === "ADMIN" && isStaffRole(userRole)){
+            if(!staffCanOpen(userRole, pathname)){
+                return NextResponse.redirect(new URL("/admin/dashboard", request.url));
+            }
+            return NextResponse.next();
+       }
 
        if(routerOwner === "ADMIN" || routerOwner === "DOCTOR" || routerOwner === "PATIENT"){
             if(routerOwner !== userRole){

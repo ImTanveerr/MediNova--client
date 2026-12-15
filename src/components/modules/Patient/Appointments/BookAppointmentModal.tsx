@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
+import JoinWaitlistButton from "@/components/modules/Hospital/JoinWaitlistButton"
 import { formatClinicTime, formatClockRange, formatDateKey } from "@/lib/clinicTime"
 import { type IDoctorSession } from "@/types/availability.types"
 import { useQuery } from "@tanstack/react-query"
@@ -150,13 +151,13 @@ const BookAppointmentModal = ({
                       const isFull = !session.nextSerial
 
                       return (
+                        <div key={key}>
                         <button
-                          key={key}
                           type="button"
                           disabled={isFull}
                           onClick={() => setSelectedKey(key)}
                           aria-pressed={isSelected}
-                          className={`rounded-2xl border p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                          className={`w-full rounded-2xl border p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
                             isSelected
                               ? "border-primary bg-primary/5 shadow-sm"
                               : "bg-card hover:border-primary/40 hover:bg-muted/30"
@@ -173,6 +174,10 @@ const BookAppointmentModal = ({
                             </p>
                           )}
                         </button>
+                        {isFull && isAuthenticated && viewerRole === "PATIENT" && (
+                          <JoinWaitlistButton doctorId={doctorId} date={session.date} startTime={session.startTime} />
+                        )}
+                        </div>
                       )
                     })}
                   </div>

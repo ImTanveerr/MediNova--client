@@ -21,6 +21,8 @@ const keyOf = (s: Pick<IDoctorSession, "date" | "startTime">) => `${s.date}|${s.
 /** Why a visit can't be moved now (same rules as the API), or null. */
 export const rescheduleBlock = (appointment: IAppointment, now: number): "started" | "missed" | "count" | "late" | null => {
   if (appointment.status !== "SCHEDULED") return "started"
+  // When the doctor is away that day, moving is always allowed and free.
+  if (appointment.doctorOnLeave) return null
   if (appointment.noShowAt) return "missed"
   if ((appointment.rescheduleCount ?? 0) >= MAX_RESCHEDULES) return "count"
   if (appointment.expectedTime && new Date(appointment.expectedTime).getTime() - now < RESCHEDULE_CUTOFF_MINUTES * 60_000) return "late"
@@ -84,12 +86,17 @@ const RescheduleDialog = ({ appointment, onOpenChange }: { appointment: IAppoint
           <DialogTitle>{t.title}</DialogTitle>
           <DialogDescription>
             {fmt(t.lead, { doctor: appointment?.doctor?.name ?? "" })}{" "}
-            {fmt(t.rules, { max: MAX_RESCHEDULES, minutes: RESCHEDULE_CUTOFF_MINUTES })}
+            {/* A free move (doctor on leave) has no limit or cut-off, so the usual rules don't apply. */}
+            {!appointment?.doctorOnLeave && fmt(t.rules, { max: MAX_RESCHEDULES, minutes: RESCHEDULE_CUTOFF_MINUTES })}
           </DialogDescription>
         </DialogHeader>
 
         <div className="max-h-[55vh] space-y-4 overflow-y-auto px-6 py-5">
-          <p className="text-xs font-medium text-muted-foreground">{movesLeft === 1 ? t.moveLeftOne : fmt(t.movesLeft, { n: movesLeft })}</p>
+          {appointment?.doctorOnLeave ? (
+            <p className="rounded-lg bg-success-soft px-3 py-2 text-xs font-medium text-success">{t.freeMove}</p>
+          ) : (
+            <p className="text-xs font-medium text-muted-foreground">{movesLeft === 1 ? t.moveLeftOne : fmt(t.movesLeft, { n: movesLeft })}</p>
+          )}
           {isLoading && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> {t.loading}

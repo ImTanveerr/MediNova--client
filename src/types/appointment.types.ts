@@ -59,6 +59,8 @@ export interface IAppointment {
   noShowAt?: string | null
   /** How many times the patient moved this visit to another session. */
   rescheduleCount?: number
+  /** The doctor is on leave that day: the patient is asked to move the visit (free, no limit). */
+  doctorOnLeave?: boolean
   /** Set when the visit is for a family member of the account holder. */
   familyMemberId?: string | null
   familyMember?: { id: string; name: string; relation: FamilyRelation } | null

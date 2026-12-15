@@ -1,6 +1,7 @@
 "use client"
 
 import { initiateAppointmentPaymentAction } from "@/app/_actions/appointment.actions"
+import FollowUpsCard from "@/components/modules/Hospital/FollowUpsCard"
 import { AppointmentStatusBadge, PaymentStatusBadge } from "@/components/shared/cell/AppointmentStatusBadge"
 import ConfirmActionDialog from "@/components/shared/ConfirmActionDialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils"
 import { changeAppointmentStatusAction } from "@/services/appointment.services"
 import { type IAppointment } from "@/types/appointment.types"
 import { useMutation } from "@tanstack/react-query"
-import { AlertCircle, CalendarClock, CalendarSync, CreditCard, FileDown, Ticket, UserRound, XCircle } from "lucide-react"
+import { AlertCircle, CalendarClock, CalendarOff, CalendarSync, CreditCard, FileDown, Ticket, UserRound, XCircle } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useNow } from "@/hooks/useNow"
@@ -98,6 +99,12 @@ const AppointmentCard = ({
       </CardHeader>
 
       <CardContent className="grid gap-3 sm:grid-cols-2">
+        {isUpcoming && appointment.doctorOnLeave && appointment.status === "SCHEDULED" && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/40 bg-warning-soft p-3 text-sm sm:col-span-2">
+            <p className="flex items-center gap-2"><CalendarOff className="size-4 shrink-0 text-warning" aria-hidden /> {tt.hospital.leave.onLeaveBanner}</p>
+            <Button size="sm" onClick={() => onReschedule(appointment)}>{tt.hospital.leave.moveNow}</Button>
+          </div>
+        )}
         {showLiveQueue && (
           <div className="sm:col-span-2">
             <MyQueuePosition doctorId={doctorId!} serial={appointment.tokenNumber!} sessionStart={appointment.sessionStart!} expectedTime={appointment.expectedTime} />
@@ -135,7 +142,7 @@ const AppointmentCard = ({
           </Button>
         )}
 
-        {canMove && (
+        {canMove && !appointment.doctorOnLeave && (
           <Button variant="outline" size="sm" onClick={() => onReschedule(appointment)}>
             <CalendarSync className="size-4" /> {f.reschedule.button}
           </Button>
@@ -233,6 +240,8 @@ const PatientAppointmentsList = ({ appointments, feedbackType, feedbackMessage }
           <AlertDescription>{feedbackMessage}</AlertDescription>
         </Alert>
       )}
+
+      <FollowUpsCard />
 
       {unpaidUpcoming > 0 && (
         <Alert>

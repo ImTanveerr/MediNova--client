@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import ConfirmActionDialog from "@/components/shared/ConfirmActionDialog"
 import DateCell from "@/components/shared/cell/DateCell"
@@ -26,6 +28,7 @@ interface AdminsTableProps {
 }
 
 const AdminsTable = ({ currentUserEmail, isSuperAdmin }: AdminsTableProps) => {
+  const tx = useT().mgmt.admins
   const { data: response, isLoading, isFetching, error } = useQuery({
     queryKey: ["admins"],
     queryFn: getAdmins,
@@ -56,48 +59,48 @@ const AdminsTable = ({ currentUserEmail, isSuperAdmin }: AdminsTableProps) => {
     () => [
       {
         id: "admin",
-        header: "Admin",
+        header: tx.admin,
         cell: ({ row }) => (
           <UserInfoCell name={row.original.name} email={row.original.email} profilePhoto={row.original.profilePhoto ?? undefined} />
         ),
       },
       {
         id: "role",
-        header: "Role",
+        header: tx.role,
         cell: ({ row }) =>
-          row.original.user?.role === "SUPER_ADMIN" ? <Badge>Super admin</Badge> : <Badge variant="secondary">Admin</Badge>,
+          row.original.user?.role === "SUPER_ADMIN" ? <Badge>{tx.superAdmin}</Badge> : <Badge variant="secondary">{tx.admin}</Badge>,
       },
       {
         id: "contactNumber",
-        header: "Contact",
+        header: tx.contact,
         cell: ({ row }) => <span className="text-sm">{row.original.contactNumber || "-"}</span>,
       },
       {
         id: "status",
-        header: "Status",
+        header: tx.status,
         cell: ({ row }) => <StatusBadgeCell status={(row.original.user?.status ?? "ACTIVE") as UserStatus} />,
       },
       {
         id: "createdAt",
-        header: "Joined",
+        header: tx.joined,
         cell: ({ row }) => <DateCell date={row.original.createdAt} />,
       },
       {
         id: "statusAction",
-        header: "Access",
+        header: tx.access,
         cell: ({ row }) => {
           const admin = row.original
           if (!isSuperAdmin || admin.email === currentUserEmail) return <span className="text-xs text-muted-foreground">-</span>
           const blocked = admin.user?.status === "BLOCKED"
           return (
             <Button size="sm" variant={blocked ? "outline" : "ghost"} onClick={() => setStatusTarget(admin)}>
-              {blocked ? "Unblock" : "Block"}
+              {blocked ? tx.unblock : tx.block}
             </Button>
           )
         },
       },
     ],
-    [currentUserEmail, isSuperAdmin],
+    [currentUserEmail, isSuperAdmin, tx],
   )
 
   const statusTargetBlocked = statusTarget?.user?.status === "BLOCKED"
@@ -105,11 +108,11 @@ const AdminsTable = ({ currentUserEmail, isSuperAdmin }: AdminsTableProps) => {
   return (
     <div>
       <PageHeader
-        title="Admins"
+        title={tx.admins}
         description={
           isSuperAdmin
-            ? "Create, edit, block and remove admin accounts."
-            : "Admins on the platform. Only super admins can edit or remove them."
+            ? tx.createEditBlockRemove
+            : tx.adminsPlatformOnlySuper
         }
       />
 
@@ -120,14 +123,14 @@ const AdminsTable = ({ currentUserEmail, isSuperAdmin }: AdminsTableProps) => {
           data={table.rows}
           columns={columns}
           isLoading={isLoading || isFetching}
-          emptyMessage="No admins found."
+          emptyMessage={tx.noAdminsFound}
           pagination={table.pagination}
           meta={table.meta}
-          search={{ ...table.search, placeholder: "Search by name, email or role..." }}
+          search={{ ...table.search, placeholder: tx.searchByNameEmail }}
           toolbarAction={
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              Create admin
+              {tx.createAdmin}
             </Button>
           }
           actions={isSuperAdmin ? tableActions : undefined}
@@ -140,36 +143,36 @@ const AdminsTable = ({ currentUserEmail, isSuperAdmin }: AdminsTableProps) => {
       <ConfirmActionDialog
         open={isDeleteDialogOpen}
         onOpenChange={onDeleteOpenChange}
-        title="Delete admin"
+        title={tx.deleteAdmin}
         description={
           <>
             Remove <strong>{deletingItem?.name}</strong> ({deletingItem?.email})? Their sessions are ended and they can no longer sign in.
           </>
         }
-        confirmLabel="Delete"
-        pendingLabel="Deleting..."
+        confirmLabel={tx.delete}
+        pendingLabel={tx.deleting}
         destructive
         action={() => deleteAdminAction(deletingItem!.id)}
         invalidateKeys={[["admins"]]}
-        successMessage="Admin deleted"
+        successMessage={tx.adminDeleted}
       />
 
       <ConfirmActionDialog
         open={!!statusTarget}
         onOpenChange={(open) => !open && setStatusTarget(null)}
-        title={statusTargetBlocked ? "Unblock admin" : "Block admin"}
+        title={statusTargetBlocked ? tx.unblockAdmin : tx.blockAdmin}
         description={
           statusTargetBlocked
-            ? <>Restore access for <strong>{statusTarget?.name}</strong>?</>
-            : <>Block <strong>{statusTarget?.name}</strong>? They won&apos;t be able to use the dashboard until unblocked.</>
+            ? fmt(tx.unblockConfirm, { name: statusTarget?.name ?? "" })
+            : fmt(tx.blockConfirm, { name: statusTarget?.name ?? "" })
         }
-        confirmLabel={statusTargetBlocked ? "Unblock" : "Block"}
+        confirmLabel={statusTargetBlocked ? tx.unblock : tx.block}
         destructive={!statusTargetBlocked}
         action={() =>
           changeUserStatusAction({ userId: statusTarget!.userId, userStatus: statusTargetBlocked ? "ACTIVE" : "BLOCKED" })
         }
         invalidateKeys={[["admins"]]}
-        successMessage={statusTargetBlocked ? "Admin unblocked" : "Admin blocked"}
+        successMessage={statusTargetBlocked ? tx.adminUnblocked : tx.adminBlocked}
       />
     </div>
   )

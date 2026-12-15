@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -13,6 +15,7 @@ import { toast } from "sonner"
 import { PAYMENT_QUERY_KEYS } from "./paymentLabels"
 
 const CashForm = ({ payment, onDone }: { payment: IAdminPayment; onDone: () => void }) => {
+  const tx = useT().mgmt.cash
   const queryClient = useQueryClient()
   const [note, setNote] = useState("")
   const { mutateAsync, isPending } = useMutation({
@@ -35,24 +38,23 @@ const CashForm = ({ payment, onDone }: { payment: IAdminPayment; onDone: () => v
     <>
       <div className="space-y-4">
         <p className="text-sm">
-          Record that <strong>{payment.appointment.patient.name}</strong> paid <strong>{formatCurrency(payment.amount)}</strong> in
-          cash. Their online payment link is closed and the invoice is emailed to them.
+          {fmt(tx.recordText, { name: payment.appointment.patient.name, amount: formatCurrency(payment.amount) })}
         </p>
         <div className="space-y-2">
-          <Label htmlFor="cash-note">Note (optional, for staff)</Label>
+          <Label htmlFor="cash-note">{tx.noteLabel}</Label>
           <Textarea
             id="cash-note"
             value={note}
             maxLength={300}
-            placeholder="e.g. Receipt #1042, received at front desk"
+            placeholder={tx.eGReceipt1042}
             onChange={(event) => setNote(event.target.value)}
           />
         </div>
       </div>
       <DialogFooter>
-        <Button variant="outline" onClick={onDone} disabled={isPending}>Back</Button>
+        <Button variant="outline" onClick={onDone} disabled={isPending}>{tx.back}</Button>
         <Button onClick={() => void submit()} disabled={isPending}>
-          {isPending ? "Recording..." : "Record cash payment"}
+          {isPending ? tx.recording : tx.recordCashPayment}
         </Button>
       </DialogFooter>
     </>
@@ -60,16 +62,19 @@ const CashForm = ({ payment, onDone }: { payment: IAdminPayment; onDone: () => v
 }
 
 /** Marks an unpaid appointment as paid at the counter. */
-const RecordCashDialog = ({ payment, onOpenChange }: { payment: IAdminPayment | null; onOpenChange: (open: boolean) => void }) => (
+const RecordCashDialog = ({ payment, onOpenChange }: { payment: IAdminPayment | null; onOpenChange: (open: boolean) => void }) => {
+  const tx = useT().mgmt.cash
+  return (
   <Dialog open={!!payment} onOpenChange={onOpenChange}>
     <DialogContent className="sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>Record cash payment</DialogTitle>
-        <DialogDescription>Use this when the patient pays at the clinic.</DialogDescription>
+        <DialogTitle>{tx.recordCashPayment}</DialogTitle>
+        <DialogDescription>{tx.useWhenPatientPays}</DialogDescription>
       </DialogHeader>
       {payment && <CashForm key={payment.id} payment={payment} onDone={() => onOpenChange(false)} />}
     </DialogContent>
   </Dialog>
-)
+  )
+}
 
 export default RecordCashDialog

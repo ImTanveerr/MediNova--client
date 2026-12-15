@@ -1,3 +1,4 @@
+import { ui } from "@/lib/theme"
 import AddToCartButton from "@/components/modules/Medicine/AddToCartButton"
 import CartBar from "@/components/modules/Medicine/CartBar"
 import { Button } from "@/components/ui/button"
@@ -79,8 +80,9 @@ const MedicinePage = async ({ searchParams }: { searchParams: Promise<Params> })
           <p className="text-sm text-muted-foreground" aria-live="polite">{result.meta.total === 1 ? m.countOne : fmt(m.count, { n: result.meta.total })}</p>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {result.data.map((med) => (
-              <li key={med.id} className="flex flex-col rounded-2xl border bg-card p-4">
-                <div className="flex items-start justify-between gap-2">
+              <li key={med.id} className={cn(ui.hoverCard, "flex flex-col rounded-2xl p-5")}>
+                <span className={ui.cornerBlob} aria-hidden="true" />
+                <div className="relative flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h2 className="font-semibold">{med.name} {med.strength && <span className="font-normal text-muted-foreground">{med.strength}</span>}</h2>
                     <p className="text-sm text-muted-foreground">{med.genericName} · {m.forms[med.form]}</p>
@@ -88,7 +90,7 @@ const MedicinePage = async ({ searchParams }: { searchParams: Promise<Params> })
                   </div>
                   {med.requiresPrescription && <span className="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning">Rx</span>}
                 </div>
-                <div className="mt-auto flex items-end justify-between gap-2 pt-4">
+                <div className="relative mt-auto flex items-end justify-between gap-2 pt-4">
                   <p><span className="text-lg font-bold tabular-nums">{formatCurrency(med.unitPrice)}</span> <span className="text-xs text-muted-foreground">{m.units[med.form]}</span></p>
                   <AddToCartButton medicine={med} />
                 </div>

@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import { FormInput } from "@/components/shared/form/FormInput"
 import { Button } from "@/components/ui/button"
@@ -32,6 +34,8 @@ const PHONE_PATTERN = /^\+?[0-9][0-9\s-]{9,16}$/
 
 /** Name, contact number and (patients/doctors) address — for every role. */
 const ProfileDetailsForm = ({ initial, showAddress, onDone, gender }: ProfileDetailsFormProps) => {
+  const t = useT().profile.form
+  const g = useT().profile.gender
   const queryClient = useQueryClient()
   const router = useRouter()
   const [values, setValues] = useState({
@@ -56,10 +60,10 @@ const ProfileDetailsForm = ({ initial, showAddress, onDone, gender }: ProfileDet
     const address = values.address.trim()
 
     const nextErrors: typeof errors = {}
-    if (name.length < 2) nextErrors.name = "Name must be at least 2 characters"
-    else if (name.length > 100) nextErrors.name = "Name must be at most 100 characters"
-    if (contactNumber && !PHONE_PATTERN.test(contactNumber)) nextErrors.contactNumber = "Enter a valid phone number, e.g. 01712345678"
-    if (address.length > 200) nextErrors.address = "Address must be at most 200 characters"
+    if (name.length < 2) nextErrors.name = t.nameShort
+    else if (name.length > 100) nextErrors.name = t.nameLong
+    if (contactNumber && !PHONE_PATTERN.test(contactNumber)) nextErrors.contactNumber = t.phoneInvalid
+    if (address.length > 200) nextErrors.address = t.addressLong
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 
@@ -81,12 +85,12 @@ const ProfileDetailsForm = ({ initial, showAddress, onDone, gender }: ProfileDet
       const genderResult = await saveHealthData(genderData)
       if (!genderResult.success) {
         void queryClient.invalidateQueries({ queryKey: ["me"] })
-        toast.error(`Details saved, but gender wasn't: ${genderResult.message}`)
+        toast.error(fmt(t.genderFailed, { message: genderResult.message }))
         return
       }
     }
 
-    toast.success("Profile updated")
+    toast.success(t.updated)
     void queryClient.invalidateQueries({ queryKey: ["me"] })
     router.refresh() // name in navbar + sidebar
     onDone()
@@ -97,7 +101,7 @@ const ProfileDetailsForm = ({ initial, showAddress, onDone, gender }: ProfileDet
       <CardContent className="grid gap-4 sm:grid-cols-2">
         <FormInput
           id="profile-name"
-          label="Full name"
+          label={t.fullName}
           autoComplete="name"
           value={values.name}
           onChange={set("name")}
@@ -106,39 +110,39 @@ const ProfileDetailsForm = ({ initial, showAddress, onDone, gender }: ProfileDet
         />
         {gender && (
           <div className="space-y-1.5">
-            <Label htmlFor="profile-gender">Gender</Label>
+            <Label htmlFor="profile-gender">{t.gender}</Label>
             {gender.hasHealthRecord ? (
               <Select value={genderValue} onValueChange={(v) => setGenderValue(v as Gender)}>
-                <SelectTrigger id="profile-gender" className="w-full"><SelectValue placeholder="Select gender" /></SelectTrigger>
+                <SelectTrigger id="profile-gender" className="w-full"><SelectValue placeholder={t.selectGender} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="MALE">Male</SelectItem>
-                  <SelectItem value="FEMALE">Female</SelectItem>
-                  <SelectItem value="OTHER">Other</SelectItem>
+                  <SelectItem value="MALE">{g.MALE}</SelectItem>
+                  <SelectItem value="FEMALE">{g.FEMALE}</SelectItem>
+                  <SelectItem value="OTHER">{g.OTHER}</SelectItem>
                 </SelectContent>
               </Select>
             ) : (
               <p className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
-                Saved with your health record.{" "}
-                <Link href="/dashboard/health-records" className="font-medium text-primary hover:underline">Add it</Link>
+                {t.genderInRecord}{" "}
+                <Link href="/dashboard/health-records" className="font-medium text-primary hover:underline">{t.addIt}</Link>
               </p>
             )}
           </div>
         )}
         <FormInput
           id="profile-contact"
-          label="Contact number"
+          label={t.contact}
           type="tel"
           autoComplete="tel"
           placeholder="01XXXXXXXXX"
           value={values.contactNumber}
           onChange={set("contactNumber")}
           error={errors.contactNumber}
-          hint="Leave empty to remove it"
+          hint={t.contactHint}
         />
         {showAddress && (
           <FormInput
             id="profile-address"
-            label="Address"
+            label={t.address}
             autoComplete="street-address"
             value={values.address}
             onChange={set("address")}
@@ -147,10 +151,10 @@ const ProfileDetailsForm = ({ initial, showAddress, onDone, gender }: ProfileDet
         )}
       </CardContent>
       <CardFooter className="mt-6 justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onDone} disabled={isPending}>Cancel</Button>
+        <Button type="button" variant="outline" onClick={onDone} disabled={isPending}>{t.cancel}</Button>
         <Button type="submit" disabled={isPending}>
           {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {isPending ? "Saving..." : "Save changes"}
+          {isPending ? t.saving : t.save}
         </Button>
       </CardFooter>
     </form>

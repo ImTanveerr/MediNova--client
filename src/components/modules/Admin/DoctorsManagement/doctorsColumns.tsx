@@ -2,16 +2,20 @@ import DateCell from "@/components/shared/cell/DateCell";
 import StatusBadgeCell from "@/components/shared/cell/StatusBadgeCell";
 import UserInfoCell from "@/components/shared/cell/UserInfoCell";
 import { Badge } from "@/components/ui/badge";
+import { fmt } from "@/i18n/define";
+import { formatCurrency } from "@/lib/format";
 import { IDoctor } from "@/types/doctor.types";
 import { ColumnDef } from "@tanstack/react-table";
 import { Star } from "lucide-react";
 
-export const doctorColumns: ColumnDef<IDoctor>[] = [
+type ColumnTexts = Record<"colDoctor" | "colSpecialties" | "noSpecialties" | "colContact" | "notGiven" | "colExperience" | "years" | "colFee" | "colRating" | "colGender" | "colStatus" | "colJoined" | "male" | "female" | "other", string>;
+
+export const buildDoctorColumns = (tx: ColumnTexts): ColumnDef<IDoctor>[] => [
   //id or accessorKey is same as the key in the data object
   {
     id: "name",
     accessorKey: "name",
-    header: "Doctor",
+    header: tx.colDoctor,
     cell: ({ row }) => ( 
         <UserInfoCell
             name={row.original.name}
@@ -24,14 +28,14 @@ export const doctorColumns: ColumnDef<IDoctor>[] = [
     id: "specialties",
     accessorKey: "specialties",
     enableSorting: false,
-    header: "Specialties",
+    header: tx.colSpecialties,
     meta: { card: "wide" },
     cell: ({ row }) => {
         const specialties = row.original.specialties
 
         if(!specialties || specialties.length === 0) {
             return (
-                <span className="text-xs text-muted-foreground">No Specialties</span>
+                <span className="text-xs text-muted-foreground">{tx.noSpecialties}</span>
             )
         }
 
@@ -55,21 +59,21 @@ export const doctorColumns: ColumnDef<IDoctor>[] = [
   {
     id: "contactNumber",
     accessorKey: "contactNumber",
-    header: "Contact Number",
+    header: tx.colContact,
     cell: ({ row }) => (
       <div className="flex flex-col">
-        <span className="text-sm">{row.original?.contactNumber || "N/A"}</span>
+        <span className="text-sm">{row.original?.contactNumber || tx.notGiven}</span>
       </div>
     ),
   },
   {
     id: "experience",
     accessorKey: "experience",
-    header: "Experience",
+    header: tx.colExperience,
     cell: ({ row }) => {
       return (
         <span className="text-sm font-medium">
-          {row.original.experience ?? 0} years
+          {fmt(tx.years, { n: row.original.experience ?? 0 })}
         </span>
       );
     },
@@ -77,11 +81,11 @@ export const doctorColumns: ColumnDef<IDoctor>[] = [
   {
     id: "appointmentFee",
     accessorKey: "appointmentFee",
-    header: "Fee",
+    header: tx.colFee,
     cell: ({ row }) => {
       return (
         <span className="text-sm font-semibold text-green-600">
-          ${row.original?.appointmentFee.toFixed(2) ?? "N/A"}
+          {formatCurrency(row.original?.appointmentFee)}
         </span>
       );
     },
@@ -89,7 +93,7 @@ export const doctorColumns: ColumnDef<IDoctor>[] = [
   {
     id: "averageRating",
     accessorKey: "averageRating",
-    header: "Rating",
+    header: tx.colRating,
     cell: ({ row }) => {
       return (
         <div className="flex items-center gap-1">
@@ -104,11 +108,11 @@ export const doctorColumns: ColumnDef<IDoctor>[] = [
   {
     id: "gender",
     accessorKey: "gender",
-    header: "Gender",
+    header: tx.colGender,
     cell: ({ row }) => {
       return (
-        <span className="text-sm capitalize">
-          {row.original.gender.toLowerCase()}
+        <span className="text-sm">
+          {{ MALE: tx.male, FEMALE: tx.female, OTHER: tx.other }[row.original.gender] ?? row.original.gender}
         </span>
       );
     },
@@ -116,7 +120,7 @@ export const doctorColumns: ColumnDef<IDoctor>[] = [
   {
     id: "status",
     accessorKey: "user.status",
-    header: "Status",
+    header: tx.colStatus,
     cell: ({ row }) => {
       return (
         <StatusBadgeCell status={row.original.user.status} />
@@ -126,7 +130,7 @@ export const doctorColumns: ColumnDef<IDoctor>[] = [
   {
     id: "createdAt",
     accessorKey: "createdAt",
-    header: "Joined On",
+    header: tx.colJoined,
     cell: ({ row }) => {
       return (
         <DateCell date={row.original.createdAt} formatString="MMM dd, yyyy" />

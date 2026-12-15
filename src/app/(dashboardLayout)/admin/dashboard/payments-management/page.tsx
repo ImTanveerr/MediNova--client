@@ -1,26 +1,14 @@
 import PaymentsTable from "@/components/modules/Admin/PaymentsManagement/PaymentsTable"
+import { PageSearchParams, toQueryString } from "@/lib/http/queryString"
 import { getPayments, getPaymentSummary } from "@/services/payment.services"
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query"
 
 const PaymentsManagementPage = async ({
   searchParams,
 }: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+  searchParams: Promise<PageSearchParams>
 }) => {
-  const queryParamsObjects = await searchParams
-
-  const queryString = Object.keys(queryParamsObjects)
-    .map((key) => {
-      const value = queryParamsObjects[key]
-      if (value === undefined) return ""
-      if (Array.isArray(value)) {
-        return value.map((v) => `${encodeURIComponent(key)}=${encodeURIComponent(v)}`).join("&")
-      }
-      return `${encodeURIComponent(key)}=${encodeURIComponent(value)}`
-    })
-    .filter(Boolean)
-    .join("&")
-
+  const queryString = toQueryString(await searchParams)
   const queryClient = new QueryClient()
 
   await Promise.all([

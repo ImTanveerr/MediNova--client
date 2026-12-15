@@ -1,9 +1,11 @@
 "use client"
 
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 import { FormTextarea } from "@/components/shared/form/FormInput"
 import PageHeader from "@/components/shared/PageHeader"
 import { QueryError } from "@/components/shared/QueryStatus"
-import { PlanRequestBadge, planStatusLabel } from "@/components/shared/ServiceStatusBadge"
+import { PlanRequestBadge, usePlanStatusLabel } from "@/components/shared/ServiceStatusBadge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -22,6 +24,8 @@ import { toast } from "sonner"
 const STATUSES: PlanRequestStatus[] = ["NEW", "CONTACTED", "SCHEDULED", "COMPLETED", "CANCELLED"]
 
 const UpdateDialog = ({ request, onClose }: { request: IHealthPlanRequest | null; onClose: () => void }) => {
+  const t = useT().svc.planAdmin
+  const planStatusLabel = usePlanStatusLabel()
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<PlanRequestStatus>("CONTACTED")
   const [note, setNote] = useState("")
@@ -35,7 +39,7 @@ const UpdateDialog = ({ request, onClose }: { request: IHealthPlanRequest | null
     mutationFn: () => updateHealthPlanRequestAction(request!.id, { status, adminNote: note.trim() || null }),
     onSuccess: (result) => {
       if (!result.success) return void toast.error(result.message)
-      toast.success("Request updated and patient notified")
+      toast.success(t.updated)
       void queryClient.invalidateQueries({ queryKey: ["plan-requests"] })
       onClose()
     },
@@ -44,22 +48,22 @@ const UpdateDialog = ({ request, onClose }: { request: IHealthPlanRequest | null
     <Dialog open={!!request} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Update request</DialogTitle>
-          <DialogDescription>{request?.patient.name} · {request?.plan.name}. The patient is notified of the change and sees your note.</DialogDescription>
+          <DialogTitle>{t.updateTitle}</DialogTitle>
+          <DialogDescription>{fmt(t.updateLead, { patient: request?.patient.name ?? "", plan: request?.plan.name ?? "" })}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="grid gap-2">
-            <Label htmlFor="pr-status">Status</Label>
+            <Label htmlFor="pr-status">{t.status}</Label>
             <Select value={status} onValueChange={(v) => setStatus(v as PlanRequestStatus)}>
               <SelectTrigger id="pr-status" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>{STATUSES.map((s) => <SelectItem key={s} value={s}>{planStatusLabel(s)}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <FormTextarea id="pr-note" label="Note to the patient (optional)" rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Booked for Sat 20 Dec, 9 AM. Come fasting." />
+          <FormTextarea id="pr-note" label={t.note} rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t.notePlaceholder} />
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>Cancel</Button>
-          <Button onClick={() => mutation.mutate()} disabled={mutation.isPending}>{mutation.isPending && <Loader2 className="size-4 animate-spin" />} Save</Button>
+          <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{t.cancel}</Button>
+          <Button onClick={() => mutation.mutate()} disabled={mutation.isPending}>{mutation.isPending && <Loader2 className="size-4 animate-spin" />} {t.save}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -67,6 +71,8 @@ const UpdateDialog = ({ request, onClose }: { request: IHealthPlanRequest | null
 }
 
 const PlanRequestsManagement = () => {
+  const t = useT().svc.planAdmin
+  const planStatusLabel = usePlanStatusLabel()
   const [filter, setFilter] = useState<PlanRequestStatus | "ALL">("ALL")
   const [updating, setUpdating] = useState<IHealthPlanRequest | null>(null)
   const { data, isLoading, error, refetch, isRefetching } = useQuery({
@@ -77,11 +83,11 @@ const PlanRequestsManagement = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Plan Requests" description="Patients who asked for a health plan. Call them, fix a date, and keep the status up to date." />
-      <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-1.5">
+      <PageHeader title={t.title} description={t.lead} />
+      <div role="group" aria-label={t.filter} className="flex flex-wrap gap-1.5">
         {(["ALL", ...STATUSES] as const).map((s) => (
           <Button key={s} size="sm" variant={filter === s ? "default" : "outline"} aria-pressed={filter === s} onClick={() => setFilter(s)}>
-            {s === "ALL" ? "All" : planStatusLabel(s)}
+            {s === "ALL" ? t.all : planStatusLabel(s)}
           </Button>
         ))}
       </div>
@@ -90,7 +96,7 @@ const PlanRequestsManagement = () => {
       {!isLoading && !error && requests.length === 0 && (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center gap-2 py-12 text-center text-sm text-muted-foreground">
-            <ClipboardCheck className="size-10" aria-hidden="true" /> No requests {filter === "ALL" ? "yet" : "with this status"}.
+            <ClipboardCheck className="size-10" aria-hidden="true" /> {filter === "ALL" ? t.noneYet : t.noneStatus}
           </CardContent>
         </Card>
       )}
@@ -110,12 +116,12 @@ const PlanRequestsManagement = () => {
                     <a href={`mailto:${r.patient.email}`} className="inline-flex items-center gap-1 hover:underline"><Mail className="size-3.5" aria-hidden="true" />{r.patient.email}</a>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Requested {formatDateTime(r.createdAt)}{r.preferredDate && ` · prefers ${formatDateKey(r.preferredDate)}`}
+                    {fmt(t.requested, { date: formatDateTime(r.createdAt) })}{r.preferredDate && fmt(t.prefers, { date: formatDateKey(r.preferredDate) })}
                   </p>
-                  {r.note && <p className="text-sm"><span className="text-muted-foreground">Patient: </span>{r.note}</p>}
-                  {r.adminNote && <p className="text-sm"><span className="text-muted-foreground">Your note: </span>{r.adminNote}</p>}
+                  {r.note && <p className="text-sm"><span className="text-muted-foreground">{t.patientNote}</span>{r.note}</p>}
+                  {r.adminNote && <p className="text-sm"><span className="text-muted-foreground">{t.yourNote}</span>{r.adminNote}</p>}
                 </div>
-                <Button size="sm" variant="outline" onClick={() => setUpdating(r)}>Update</Button>
+                <Button size="sm" variant="outline" onClick={() => setUpdating(r)}>{t.update}</Button>
               </CardContent>
             </Card>
           </li>

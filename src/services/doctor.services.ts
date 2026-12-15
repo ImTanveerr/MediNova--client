@@ -1,6 +1,6 @@
 "use server";
 
-import { httpClient } from "@/lib/axios/httpClient";
+import { httpClient } from "@/lib/http/httpClient";
 import { ICreateDoctorPayload, IDoctor, IDoctorDetails, IPublicDoctorProfile, IUpdateDoctorPayload } from "@/types/doctor.types";
 import { ISpecialty } from "@/types/specialty.types";
 

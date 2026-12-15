@@ -1,5 +1,7 @@
 "use client"
 
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 import { formatClinicDateTime } from "@/lib/clinicTime"
 import { AppointmentStatusBadge, PaymentStatusBadge } from "@/components/shared/cell/AppointmentStatusBadge"
 import ConfirmActionDialog from "@/components/shared/ConfirmActionDialog"
@@ -26,17 +28,11 @@ import { useQuery } from "@tanstack/react-query"
 import { type ColumnDef } from "@tanstack/react-table"
 import { ChevronDown } from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
-import PrescriptionFormDialog from "./PrescriptionFormDialog"
+import PrescriptionFormDialog from "../Prescriptions/PrescriptionFormDialog"
 
 type Mode = "admin" | "doctor"
 
 const STATUS_OPTIONS = ["SCHEDULED", "INPROGRESS", "COMPLETED", "CANCELED"] as const
-const STATUS_LABEL: Record<string, string> = {
-  SCHEDULED: "Scheduled",
-  INPROGRESS: "In progress",
-  COMPLETED: "Completed",
-  CANCELED: "Canceled",
-}
 
 /** Transitions a doctor may make (per the backend's rules). Admins may set any status. */
 const DOCTOR_TRANSITIONS: Record<string, string[]> = {
@@ -45,7 +41,13 @@ const DOCTOR_TRANSITIONS: Record<string, string[]> = {
 }
 
 const AppointmentsTable = ({ mode }: { mode: Mode }) => {
+  const tx = useT().doc.appointments
+  const STATUS_LABEL = useMemo<Record<string, string>>(
+    () => ({ SCHEDULED: tx.scheduled, INPROGRESS: tx.progress, COMPLETED: tx.completed, CANCELED: tx.canceled }),
+    [tx],
+  )
   const isAdmin = mode === "admin"
+  const family = useT().family
   const [statusFilter, setStatusFilter] = useState<string>("ALL")
   const [dayFilter, setDayFilter] = useState<string>("")
   const [doctorFilter, setDoctorFilter] = useState<string>("ALL")
@@ -86,10 +88,10 @@ const AppointmentsTable = ({ mode }: { mode: Mode }) => {
     const seen = new Map<string, string>()
     for (const a of response?.data ?? []) {
       const id = a.doctorId ?? a.doctor?.id
-      if (id && !seen.has(id)) seen.set(id, a.doctor?.name ?? "Doctor")
+      if (id && !seen.has(id)) seen.set(id, a.doctor?.name ?? tx.doctor)
     }
     return [...seen.entries()].sort((x, y) => x[1].localeCompare(y[1]))
-  }, [response])
+  }, [response, tx.doctor])
 
   const getSearchText = useCallback(
     (a: IAppointment) => `${a.patient?.name ?? ""} ${a.patient?.email ?? ""} ${a.doctor?.name ?? ""} ${a.doctor?.email ?? ""} ${a.tokenCode ?? ""} #${a.tokenNumber ?? ""} ${a.id}`,
@@ -100,31 +102,40 @@ const AppointmentsTable = ({ mode }: { mode: Mode }) => {
   const columns = useMemo<ColumnDef<IAppointment>[]>(() => {
     const person = (name?: string, email?: string) => (
       <div className="flex flex-col">
-        <span className="text-sm font-medium">{name || "Unknown"}</span>
+        <span className="text-sm font-medium">{name || tx.unknown}</span>
         <span className="text-xs text-muted-foreground">{email}</span>
       </div>
     )
 
     return [
       ...(isAdmin
-        ? [{ id: "doctor", header: "Doctor", cell: ({ row }) => person(row.original.doctor?.name, row.original.doctor?.email) } as ColumnDef<IAppointment>]
+        ? [{ id: "doctor", header: tx.doctor, cell: ({ row }) => person(row.original.doctor?.name, row.original.doctor?.email) } as ColumnDef<IAppointment>]
         : []),
-      { id: "patient", header: "Patient", cell: ({ row }) => person(row.original.patient?.name, row.original.patient?.email) },
+      {
+        id: "patient",
+        header: tx.patient,
+        cell: ({ row }) => {
+          const { familyMember, patient } = row.original
+          return familyMember
+            ? person(`${familyMember.name} (${family.relation[familyMember.relation]})`, fmt(family.booking.bookedBy, { name: patient?.name ?? "" }))
+            : person(patient?.name, patient?.email)
+        },
+      },
       {
         id: "time",
-        header: "Expected at",
+        header: tx.expected,
         cell: ({ row }) => <span className="text-sm">{formatClinicDateTime(row.original.expectedTime)}</span>,
       },
       {
         id: "token",
-        header: "Serial",
+        header: tx.serial,
         cell: ({ row }) => <TokenBadge tokenNumber={row.original.tokenNumber} tokenCode={row.original.tokenCode} />,
       },
-      { id: "status", header: "Status", cell: ({ row }) => <AppointmentStatusBadge status={row.original.status} /> },
-      { id: "payment", header: "Payment", cell: ({ row }) => <PaymentStatusBadge status={row.original.paymentStatus} /> },
+      { id: "status", header: tx.status, cell: ({ row }) => <AppointmentStatusBadge status={row.original.status} /> },
+      { id: "payment", header: tx.payment, cell: ({ row }) => <PaymentStatusBadge status={row.original.paymentStatus} /> },
       {
         id: "manage",
-        header: "Manage",
+        header: tx.manage,
         meta: { card: "wide" },
         cell: ({ row }) => {
           const appointment = row.original
@@ -140,7 +151,7 @@ const AppointmentsTable = ({ mode }: { mode: Mode }) => {
           const prescribed = !isAdmin && prescribedAppointmentIds.has(appointment.id)
 
           if (options.length === 0 && !canPrescribe) {
-            return <span className="text-xs text-muted-foreground">{prescribed ? "Prescribed" : "No actions"}</span>
+            return <span className="text-xs text-muted-foreground">{prescribed ? tx.prescribed : tx.noActions}</span>
           }
 
           return (
@@ -149,12 +160,12 @@ const AppointmentsTable = ({ mode }: { mode: Mode }) => {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" size="sm">
-                      Update status
+                      {tx.updateStatus}
                       <ChevronDown className="h-3.5 w-3.5" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Move to</DropdownMenuLabel>
+                    <DropdownMenuLabel>{tx.move}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {options.map((status) => (
                       <DropdownMenuItem
@@ -170,7 +181,7 @@ const AppointmentsTable = ({ mode }: { mode: Mode }) => {
               )}
               {canPrescribe && (
                 <Button size="sm" onClick={() => setPrescribeFor(appointment)}>
-                  Prescribe
+                  {tx.prescribe}
                 </Button>
               )}
             </div>
@@ -178,7 +189,7 @@ const AppointmentsTable = ({ mode }: { mode: Mode }) => {
         },
       },
     ]
-  }, [isAdmin, prescribedAppointmentIds])
+  }, [isAdmin, prescribedAppointmentIds, family, tx, STATUS_LABEL])
 
   const counts = useMemo(() => {
     const all = response?.data ?? []
@@ -188,11 +199,11 @@ const AppointmentsTable = ({ mode }: { mode: Mode }) => {
   return (
     <div>
       <PageHeader
-        title="Appointments"
+        title={tx.appointments}
         description={
           isAdmin
-            ? "Moderate every booking: filter by day or doctor, check tokens and payments, and update or cancel appointments. Cancelling frees the slot and emails the patient."
-            : "Start, complete or cancel your appointments, and write prescriptions once they're completed."
+            ? tx.moderateEveryBookingFilter
+            : tx.startCompleteCancelAppointments
         }
       />
 
@@ -203,31 +214,31 @@ const AppointmentsTable = ({ mode }: { mode: Mode }) => {
           data={table.rows}
           columns={columns}
           isLoading={isLoading || isFetching}
-          emptyMessage="No appointments found."
+          emptyMessage={tx.noAppointmentsFound}
           pagination={table.pagination}
           meta={table.meta}
-          search={{ ...table.search, placeholder: isAdmin ? "Search by doctor or patient..." : "Search by patient..." }}
+          search={{ ...table.search, placeholder: isAdmin ? tx.searchByDoctorPatient : tx.searchByPatient }}
           toolbarAction={
             <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
               <Input
                 type="date"
                 className="w-full sm:w-40"
-                aria-label="Filter by visit day"
+                aria-label={tx.filterByVisitDay}
                 value={dayFilter}
                 onChange={(event) => setDayFilter(event.target.value)}
               />
               {dayFilter && (
                 <Button variant="ghost" size="sm" onClick={() => setDayFilter("")}>
-                  All days
+                  {tx.allDays}
                 </Button>
               )}
               {isAdmin && (
                 <Select value={doctorFilter} onValueChange={setDoctorFilter}>
-                  <SelectTrigger className="w-full sm:w-48" aria-label="Filter by doctor">
+                  <SelectTrigger className="w-full sm:w-48" aria-label={tx.filterByDoctor}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ALL">All doctors</SelectItem>
+                    <SelectItem value="ALL">{tx.allDoctors}</SelectItem>
                     {doctorOptions.map(([id, name]) => (
                       <SelectItem key={id} value={id}>{name}</SelectItem>
                     ))}
@@ -235,7 +246,7 @@ const AppointmentsTable = ({ mode }: { mode: Mode }) => {
                 </Select>
               )}
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-full sm:w-44" aria-label="Filter by status">
+                <SelectTrigger className="w-full sm:w-44" aria-label={tx.filterByStatus}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -255,28 +266,30 @@ const AppointmentsTable = ({ mode }: { mode: Mode }) => {
       <ConfirmActionDialog
         open={!!pendingChange}
         onOpenChange={(open) => !open && setPendingChange(null)}
-        title="Update appointment status"
+        title={tx.updateAppointmentStatus}
         description={
           <>
-            Change the appointment with <strong>{pendingChange?.appointment.patient?.name ?? "this patient"}</strong> on{" "}
-            {formatClinicDateTime(pendingChange?.appointment.expectedTime)} from{" "}
-            <strong>{STATUS_LABEL[pendingChange?.appointment.status ?? ""] ?? pendingChange?.appointment.status}</strong> to{" "}
-            <strong>{STATUS_LABEL[pendingChange?.status ?? ""]}</strong>?
+            {fmt(tx.changeConfirm, {
+              name: pendingChange?.appointment.familyMember?.name ?? pendingChange?.appointment.patient?.name ?? tx.thisPatient,
+              time: formatClinicDateTime(pendingChange?.appointment.expectedTime),
+              from: STATUS_LABEL[pendingChange?.appointment.status ?? ""] ?? pendingChange?.appointment.status ?? "",
+              to: STATUS_LABEL[pendingChange?.status ?? ""] ?? "",
+            })}
           </>
         }
-        confirmLabel="Update"
-        pendingLabel="Updating..."
+        confirmLabel={tx.update}
+        pendingLabel={tx.updating}
         destructive={pendingChange?.status === "CANCELED"}
         action={() => changeAppointmentStatusAction(pendingChange!.appointment.id, pendingChange!.status)}
         invalidateKeys={[["appointments"], ["dashboard-stats"]]}
-        successMessage="Appointment status updated"
+        successMessage={tx.appointmentStatusUpdated}
       />
 
       <PrescriptionFormDialog
         open={!!prescribeFor}
         onOpenChange={(open) => !open && setPrescribeFor(null)}
         appointmentId={prescribeFor?.id}
-        patientName={prescribeFor?.patient?.name}
+        patientName={prescribeFor?.familyMember?.name ?? prescribeFor?.patient?.name}
       />
     </div>
   )

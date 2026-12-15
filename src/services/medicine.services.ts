@@ -1,7 +1,7 @@
 "use server"
 
-import { runAction } from "@/lib/actionUtils"
-import { httpClient } from "@/lib/axios/httpClient"
+import { runAction } from "@/lib/http/actionUtils"
+import { httpClient } from "@/lib/http/httpClient"
 import {
   type ICreateMedicineOrderPayload,
   type IMedicine,

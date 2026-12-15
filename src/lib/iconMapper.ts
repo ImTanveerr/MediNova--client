@@ -2,7 +2,9 @@ import {
     Activity,
     BarChart3,
     ClipboardCheck,
+    HandHeart,
     HeartHandshake,
+    MessageSquareReply,
     Package,
     Pill,
     Calendar,
@@ -36,6 +38,8 @@ import {
 // Add an entry here when a nav item or StatsCard uses a new icon name.
 const ICONS: Record<string, LucideIcon> = {
     Activity,
+    HandHeart,
+    MessageSquareReply,
     BarChart3,
     ClipboardCheck,
     HeartHandshake,

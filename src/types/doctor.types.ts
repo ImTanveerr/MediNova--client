@@ -154,5 +154,5 @@ export interface IPublicDoctorProfile {
     settings: IClinicSettings;
     /** Concrete sessions within the booking window, earliest first, with serials left. */
     upcomingSessions: IDoctorSession[];
-    reviews: Array<{ id: string; rating: number; comment?: string | null; createdAt: string }>;
+    reviews: Array<{ id: string; rating: number; comment?: string | null; createdAt: string; doctorReply?: string | null; repliedAt?: string | null }>;
 }

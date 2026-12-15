@@ -15,6 +15,8 @@ export interface IDiagnosticTest {
   preparation: string | null
   price: number
   isActive: boolean
+  /** What the lab measures for this test, with normal ranges (null for tests without values). */
+  parameters?: IResultParameter[] | null
   createdAt: string
   updatedAt: string
   /** Admins only: how many prescriptions include the test. */
@@ -28,6 +30,26 @@ export interface IDiagnosticTestPayload {
   preparation?: string | null
   price: number
   isActive?: boolean
+  parameters?: IResultParameter[] | null
+}
+
+/** One value the lab measures, with its normal range (either end may be missing). */
+export interface IResultParameter {
+  name: string
+  unit?: string | null
+  low?: number | null
+  high?: number | null
+}
+
+export type ResultFlag = "LOW" | "NORMAL" | "HIGH"
+
+/** A value the lab entered for an ordered test. */
+export interface ILabResult extends IResultParameter {
+  /** As written by the lab: usually a number ("13.4"), sometimes text ("Negative"). */
+  value: string
+  note?: string | null
+  /** LOW / NORMAL / HIGH when the value is a number with a range. */
+  flag?: ResultFlag | null
 }
 
 export interface IOrderedTest {
@@ -44,6 +66,11 @@ export interface IOrderedTest {
   /** Open it at /api/test-reports/[id]. */
   hasReport: boolean
   reportName: string | null
+  /** Values entered by the lab (in-app results), or null. */
+  results?: ILabResult[] | null
+  resultsEnteredAt?: string | null
+  /** What the lab measures for this test (from the catalog), to pre-fill result entry. */
+  parameters?: IResultParameter[] | null
 }
 
 /** All tests from one prescription, with what they cost and whether they're paid. */

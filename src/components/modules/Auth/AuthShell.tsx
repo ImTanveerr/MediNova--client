@@ -1,41 +1,104 @@
 "use client"
 
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { BRAND } from "@/lib/brand"
 import { cn } from "@/lib/utils"
 import { useT } from "@/i18n/I18nProvider"
-import { BadgeCheck, CalendarCheck2, FileText, Ticket, type LucideIcon } from "lucide-react"
+import { BrandMark } from "@/components/layout/BrandLogo"
+import {
+  BellRing,
+  Clock3,
+  FileText,
+  FlaskConical,
+  HeartPulse,
+  LockKeyhole,
+  ShieldCheck,
+  Siren,
+  Stethoscope,
+  type LucideIcon,
+} from "lucide-react"
 
-/** Branded side panel shown next to the form on large screens. */
+/** Branded side panel shown next to the form on large screens (login, sign-up, password pages). */
 const BrandPanel = () => {
   const t = useT()
   const p = t.auth.panel
   const highlights = [
-    { icon: CalendarCheck2, text: p.h1 },
-    { icon: Ticket, text: p.h2 },
-    { icon: FileText, text: p.h3 },
-    { icon: BadgeCheck, text: p.h4 },
+    { icon: Stethoscope, text: p.h1 },
+    { icon: FlaskConical, text: p.h2 },
+    { icon: BellRing, text: p.h3 },
+    { icon: FileText, text: p.h4 },
+  ]
+  const trust = [
+    { icon: ShieldCheck, text: p.secure },
+    { icon: LockKeyhole, text: p.private },
+    { icon: Clock3, text: p.always },
   ]
   return (
-  <div className="relative hidden overflow-hidden rounded-3xl bg-panel p-10 text-panel-foreground lg:flex lg:flex-col lg:justify-between">
-    <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-400/20 blur-3xl" aria-hidden="true" />
-    <div className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-brand-300/10 blur-3xl" aria-hidden="true" />
-    <p className="relative text-sm font-semibold uppercase tracking-widest text-panel-muted">{BRAND.name}</p>
-    <div className="relative space-y-6">
-      <p className="text-3xl font-bold leading-tight tracking-tight">{t.common.tagline}.</p>
-      <ul className="space-y-4">
-        {highlights.map(({ icon: Icon, text }) => (
-          <li key={text} className="flex items-start gap-3 text-sm text-panel-muted">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10">
-              <Icon className="h-4 w-4" />
-            </span>
-            <span className="pt-1.5">{text}</span>
-          </li>
-        ))}
-      </ul>
+    <div className="relative hidden overflow-hidden bg-panel p-10 text-panel-foreground lg:flex lg:flex-col lg:justify-between lg:gap-12 xl:p-12">
+      {/* Decoration: soft glows, a dot grid fading out, and a heartbeat line. */}
+      <div className="pointer-events-none absolute -right-28 -top-28 size-80 rounded-full bg-panel-accent/25 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute -bottom-36 -left-20 size-96 rounded-full bg-panel-accent/15 blur-3xl" aria-hidden="true" />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-40 [background-image:radial-gradient(var(--panel-line)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]"
+        aria-hidden="true"
+      />
+      <svg className="pointer-events-none absolute inset-x-0 bottom-28 h-16 w-full text-panel-accent/50" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
+        <path
+          d="M0 30 H120 L135 30 L145 10 L158 52 L170 18 L180 30 H260 L272 30 L280 20 L290 40 L298 30 H400"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          pathLength={1}
+          className="heartbeat-line"
+        />
+      </svg>
+
+      <div className="relative flex items-center gap-2.5">
+        <BrandMark />
+        <span className="text-lg font-bold tracking-tight">{BRAND.name}</span>
+      </div>
+
+      <div className="relative space-y-8">
+        <div className="space-y-4">
+          <span className="inline-flex items-center gap-2 rounded-full bg-panel-tint px-3 py-1 text-xs font-semibold uppercase tracking-wider text-panel-accent ring-1 ring-panel-line">
+            <HeartPulse className="size-3.5" aria-hidden="true" />
+            {p.eyebrow}
+          </span>
+          <p className="text-3xl font-bold leading-tight tracking-tight xl:text-4xl">{t.common.tagline}.</p>
+          <p className="max-w-md text-sm leading-relaxed text-panel-muted">{p.lead}</p>
+        </div>
+
+        <ul className="grid gap-3 xl:grid-cols-2">
+          {highlights.map(({ icon: Icon, text }) => (
+            <li
+              key={text}
+              className="group flex items-start gap-3 rounded-2xl bg-panel-tint p-4 text-sm leading-snug ring-1 ring-panel-line transition-colors hover:bg-panel-tint-strong"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-300 to-brand-600 text-white shadow-md shadow-brand-600/30 transition-transform group-hover:-rotate-6 group-hover:scale-105">
+                <Icon className="size-4.5" aria-hidden="true" />
+              </span>
+              <span className="pt-0.5 text-panel-foreground/90">{text}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="relative space-y-4">
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-panel-muted">
+          {trust.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-center gap-1.5">
+              <Icon className="size-4 text-panel-accent" aria-hidden="true" />
+              {text}
+            </li>
+          ))}
+        </ul>
+        <p className="flex items-center gap-2 border-t border-panel-line pt-4 text-xs text-panel-muted">
+          <Siren className="size-4 shrink-0 text-danger" aria-hidden="true" />
+          {p.emergency}
+        </p>
+      </div>
     </div>
-    <p className="relative text-xs text-panel-muted">{p.emergency}</p>
-  </div>
   )
 }
 
@@ -49,58 +112,73 @@ interface AuthShellProps {
   steps?: { label: string; state: "done" | "current" | "todo" }[]
 }
 
-/** Shared card layout for auth pages (forgot / reset password, verify email). */
+/**
+ * Shared layout for every auth page (log in, sign up, forgot / reset password, verify email):
+ * one rounded card split in two, the brand panel on the left and the form on the right.
+ * On phones and tablets only the form half shows.
+ */
 const AuthShell = ({ icon: Icon, title, description, children, footer, steps }: AuthShellProps) => {
   const t = useT()
   return (
-  <div className="relative mx-auto grid min-h-[calc(100vh-4rem)] w-full max-w-6xl items-stretch gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:py-12">
-    <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 bg-gradient-to-b from-primary/10 to-transparent" aria-hidden="true" />
+    <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl items-center px-4 py-8 sm:px-6 lg:py-12">
+      <div className="grid w-full overflow-hidden rounded-[2rem] bg-card shadow-2xl shadow-primary/10 ring-1 ring-border lg:min-h-[720px] lg:grid-cols-[1.05fr_1fr]">
+        <BrandPanel />
 
-    <BrandPanel />
+        <section className="relative flex flex-col">
+          {/* Same decoration language as the panel: a glow and a dot grid fading out from the corner. */}
+          <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
+          <div
+            className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(var(--border)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_55%)]"
+            aria-hidden="true"
+          />
 
-    <div className="flex items-center justify-center">
-    <Card className="w-full max-w-md shadow-xl shadow-primary/5">
-      <CardHeader className="space-y-4 text-center">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          <Icon className="h-6 w-6" />
-        </span>
-
-        {steps && (
-          <ol className="flex items-center justify-center gap-2" aria-label={t.auth.panel.progress}>
-            {steps.map((step, index) => (
-              <li key={step.label} className="flex items-center gap-2">
-                <span
-                  className={cn(
-                    "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                    step.state === "done" && "bg-success-soft text-success",
-                    step.state === "current" && "bg-primary text-primary-foreground",
-                    step.state === "todo" && "bg-muted text-muted-foreground",
-                  )}
-                  aria-current={step.state === "current" ? "step" : undefined}
-                >
-                  {step.state === "done" ? "✓ " : ""}
-                  {step.label}
+          <div className="relative flex flex-1 flex-col justify-center px-6 py-10 sm:px-10 xl:px-14">
+            <div className="mx-auto w-full max-w-md space-y-7">
+              <header className="space-y-5">
+                <span className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-300 to-brand-600 text-white shadow-lg shadow-brand-600/30">
+                  <Icon className="size-6" aria-hidden="true" />
                 </span>
-                {index < steps.length - 1 && <span className="h-px w-4 bg-border" aria-hidden="true" />}
-              </li>
-            ))}
-          </ol>
-        )}
 
-        <div className="space-y-1.5">
-          <CardTitle className="text-2xl font-bold">
-            <h1>{title}</h1>
-          </CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </div>
-      </CardHeader>
+                {steps && (
+                  <ol className="flex flex-wrap items-center gap-2" aria-label={t.auth.panel.progress}>
+                    {steps.map((step, index) => (
+                      <li key={step.label} className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            "rounded-full px-2.5 py-0.5 text-xs font-medium ring-1",
+                            step.state === "done" && "bg-success-soft text-success ring-success/20",
+                            step.state === "current" && "bg-primary text-primary-foreground ring-primary",
+                            step.state === "todo" && "bg-muted text-muted-foreground ring-border",
+                          )}
+                          aria-current={step.state === "current" ? "step" : undefined}
+                        >
+                          {step.state === "done" ? "✓ " : ""}
+                          {step.label}
+                        </span>
+                        {index < steps.length - 1 && <span className="h-px w-4 bg-border" aria-hidden="true" />}
+                      </li>
+                    ))}
+                  </ol>
+                )}
 
-      <CardContent>{children}</CardContent>
+                <div className="space-y-2">
+                  <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
+                </div>
+              </header>
 
-      {footer && <CardFooter className="justify-center border-t pt-4 text-sm text-muted-foreground">{footer}</CardFooter>}
-    </Card>
+              <div>{children}</div>
+            </div>
+          </div>
+
+          {footer && (
+            <footer className="relative border-t bg-muted/40 px-6 py-5 text-center text-sm text-muted-foreground sm:px-10">
+              {footer}
+            </footer>
+          )}
+        </section>
+      </div>
     </div>
-  </div>
   )
 }
 

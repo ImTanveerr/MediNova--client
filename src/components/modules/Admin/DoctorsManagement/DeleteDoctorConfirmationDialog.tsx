@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import { deleteDoctorAction } from "@/app/(dashboardLayout)/admin/dashboard/doctors-management/_action"
 import {
@@ -27,6 +29,7 @@ const DeleteDoctorConfirmationDialog = ({
   onOpenChange,
   doctor,
 }: DeleteDoctorConfirmationDialogProps) => {
+  const tx = useT().mgmt.doctorDelete
   const queryClient = useQueryClient()
   const router = useRouter()
 
@@ -36,18 +39,18 @@ const DeleteDoctorConfirmationDialog = ({
 
   const handleConfirmDelete = async () => {
     if (!doctor) {
-      toast.error("Doctor not found")
+      toast.error(tx.doctorNotFound)
       return
     }
 
     const result = await mutateAsync(String(doctor.id))
 
     if (!result.success) {
-      toast.error(result.message || "Failed to delete doctor")
+      toast.error(result.message || tx.deleteFailed)
       return
     }
 
-    toast.success(result.message || "Doctor deleted successfully")
+    toast.success(tx.deleted)
     onOpenChange(false)
 
     void queryClient.invalidateQueries({ queryKey: ["doctors"] })
@@ -59,15 +62,14 @@ const DeleteDoctorConfirmationDialog = ({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete Doctor</AlertDialogTitle>
+          <AlertDialogTitle>{tx.deleteDoctor}</AlertDialogTitle>
           <AlertDialogDescription>
-            Are you sure you want to delete {doctor?.name ?? "this doctor"}? This action will mark the doctor and
-            linked user as deleted.
+            {fmt(tx.confirmText, { name: doctor?.name ?? tx.thisDoctor })}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isPending}>{tx.cancel}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             onClick={(event) => {
@@ -76,7 +78,7 @@ const DeleteDoctorConfirmationDialog = ({
             }}
             disabled={isPending}
           >
-            {isPending ? "Deleting..." : "Delete"}
+            {isPending ? tx.deleting : tx.delete}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

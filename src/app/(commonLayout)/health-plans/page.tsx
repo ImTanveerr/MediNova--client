@@ -1,6 +1,8 @@
+import { cn } from "@/lib/utils"
+import { ui } from "@/lib/theme"
 import HealthPlanCards from "@/components/modules/HealthPlans/HealthPlanCards"
 import { Button } from "@/components/ui/button"
-import { getCurrentUser } from "@/lib/currentUser"
+import { getCurrentUser } from "@/lib/auth/currentUser"
 import { getPublicHealthPlans } from "@/services/healthPlan.services"
 import { CalendarCheck, HeartHandshake, PhoneCall, Wallet } from "lucide-react"
 import type { Metadata } from "next"
@@ -52,10 +54,13 @@ const HealthPlansPage = async () => {
         <h2 id="how-plans-work" className="text-2xl font-bold">{p.howTitle}</h2>
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step, i) => (
-            <li key={step.title} className="rounded-2xl border bg-card p-5">
-              <step.icon className="size-6 text-primary" aria-hidden="true" />
-              <p className="mt-3 font-semibold"><span className="sr-only">{fmt(p.step, { n: i + 1 })}</span>{step.title}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{step.text}</p>
+            <li key={step.title} className={cn(ui.hoverCard, "p-5")}>
+              <span className={ui.cornerBlob} aria-hidden="true" />
+              <span className={cn("h-11 w-11", ui.iconTileGradient)}>
+                <step.icon className="size-5" aria-hidden="true" />
+              </span>
+              <p className="relative mt-4 font-semibold"><span className="sr-only">{fmt(p.step, { n: i + 1 })}</span>{step.title}</p>
+              <p className="relative mt-1 text-sm text-muted-foreground">{step.text}</p>
             </li>
           ))}
         </ol>

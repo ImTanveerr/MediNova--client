@@ -1,4 +1,4 @@
-import { openStoredPdf } from "@/lib/server/openStoredPdf"
+import { openStoredPdf } from "@/lib/http/openStoredPdf"
 import { type NextRequest } from "next/server"
 
 /** Opens an appointment's invoice PDF in the browser (patients: their own; admins: any). */

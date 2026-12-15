@@ -1,4 +1,6 @@
 "use client";
+import { fmt } from "@/i18n/define";
+import { useT } from "@/i18n/I18nProvider";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,9 +68,10 @@ interface DataTableFiltersProps {
   isLoading?: boolean;
 }
 
-const RANGE_OPERATOR_LABEL: Record<RangeOperator, string> = {
-  gte: "Min",
-  lte: "Max",
+/** "Min" / "Max" in the current language. */
+const useRangeLabels = (): Record<RangeOperator, string> => {
+  const t = useT().dash.table;
+  return { gte: t.min, lte: t.max };
 };
 
 const isRangeValue = (value: DataTableFilterValue | undefined): value is DataTableRangeValue => {
@@ -109,6 +112,7 @@ const MultiSelectFilterControl = ({
   isLoading?: boolean;
   onFilterChange: (filterId: string, value: DataTableFilterValue | undefined) => void;
 }) => {
+  const tt = useT();
   const [selectedValues, setSelectedValues] = useState<string[]>(value);
 
   const applyNow = () => {
@@ -154,7 +158,7 @@ const MultiSelectFilterControl = ({
           onClick={() => setSelectedValues([])}
           disabled={isLoading}
         >
-          Clear
+          {tt.dash.table.clear}
         </Button>
 
         <Button
@@ -163,7 +167,7 @@ const MultiSelectFilterControl = ({
           onClick={applyNow}
           disabled={isLoading}
         >
-          Apply
+          {tt.dash.table.apply}
         </Button>
       </div>
     </div>
@@ -181,6 +185,7 @@ const SingleSelectFilterControl = ({
   isLoading?: boolean;
   onFilterChange: (filterId: string, value: DataTableFilterValue | undefined) => void;
 }) => {
+  const tt = useT();
   return (
     <div className="space-y-3">
       <Select
@@ -193,7 +198,7 @@ const SingleSelectFilterControl = ({
           <SelectValue placeholder={filter.label} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All</SelectItem>
+          <SelectItem value="all">{tt.dash.table.all}</SelectItem>
           {filter.options.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
@@ -218,6 +223,8 @@ const RangeFilterControl = ({
   isLoading?: boolean;
   onFilterChange: (filterId: string, value: DataTableFilterValue | undefined) => void;
 }) => {
+  const tt = useT();
+  const rangeLabel = useRangeLabels();
   const [rangeValue, setRangeValue] = useState<DataTableRangeValue>(value);
 
   const applyNow = () => {
@@ -236,7 +243,7 @@ const RangeFilterControl = ({
         {RANGE_OPERATORS.map((operator) => (
           <div key={operator} className="space-y-1">
             <Label className="text-xs text-muted-foreground">
-              {RANGE_OPERATOR_LABEL[operator]}
+              {rangeLabel[operator]}
             </Label>
             <Input
               type="number"
@@ -249,7 +256,7 @@ const RangeFilterControl = ({
                 }));
               }}
               placeholder="0"
-              aria-label={`${filter.label}: ${RANGE_OPERATOR_LABEL[operator]}`}
+              aria-label={`${filter.label}: ${rangeLabel[operator]}`}
               disabled={isLoading}
             />
           </div>
@@ -264,7 +271,7 @@ const RangeFilterControl = ({
           onClick={clearRange}
           disabled={isLoading}
         >
-          Clear
+          {tt.dash.table.clear}
         </Button>
 
         <Button
@@ -273,7 +280,7 @@ const RangeFilterControl = ({
           onClick={applyNow}
           disabled={isLoading}
         >
-          Apply
+          {tt.dash.table.apply}
         </Button>
       </div>
     </div>
@@ -293,6 +300,8 @@ const DataTableFilters = ({
   onClearAll,
   isLoading,
 }: DataTableFiltersProps) => {
+  const rangeLabel = useRangeLabels();
+  const tt = useT();
   const totalActiveFilters = useMemo(() => {
     return filters.reduce((totalCount, filter) => {
       return totalCount + getFilterActiveCount(filter, values[filter.id]);
@@ -335,7 +344,7 @@ const DataTableFilters = ({
           if (val) {
             badges.push({
               key: `${filter.id}:${op}`,
-              label: `${filter.label}: ${RANGE_OPERATOR_LABEL[op]} ${val}`,
+              label: `${filter.label}: ${rangeLabel[op]} ${val}`,
               onRemove: () => {
                 const next: DataTableRangeValue = { ...filterValue, [op]: "" };
                 const hasAny = RANGE_OPERATORS.some((o) => next[o]?.trim());
@@ -347,7 +356,7 @@ const DataTableFilters = ({
       }
     }
     return badges;
-  }, [filters, values, onFilterChange]);
+  }, [filters, values, onFilterChange, rangeLabel]);
 
   if (filters.length === 0) {
     return null;
@@ -422,13 +431,13 @@ const DataTableFilters = ({
           disabled={isLoading}
         >
           <X className="h-4 w-4" />
-          Clear Filters
+          {tt.dash.table.clearFilters}
         </Button>
       )}
 
         <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
           <Filter className="h-3.5 w-3.5" />
-          <span>{totalActiveFilters} active</span>
+          <span>{fmt(tt.dash.table.activeFilters, { n: totalActiveFilters })}</span>
         </div>
       </div>
 

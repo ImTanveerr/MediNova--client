@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use server";
 
-import { setTokenInCookies } from "@/lib/tokenUtils";
-import { fetchWithConnectionRetry } from "@/lib/axios/retryOnConnectionRefused";
+import { setTokenInCookies } from "@/lib/auth/tokenUtils";
+import { fetchWithConnectionRetry } from "@/lib/http/retryOnConnectionRefused";
 import { cookies } from "next/headers";
 
 const BASE_API_URL = process.env.NEXT_PUBLIC_API_BASE_URL;

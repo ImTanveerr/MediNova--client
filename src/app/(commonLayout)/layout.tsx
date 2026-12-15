@@ -1,5 +1,5 @@
-import PublicFooter from "@/components/modules/Home/PublicFooter";
-import PublicNavbar from "@/components/modules/Home/PublicNavbar";
+import PublicFooter from "@/components/layout/public/PublicFooter";
+import PublicNavbar from "@/components/layout/public/PublicNavbar";
 
 export default function CommonLayout({
   children,

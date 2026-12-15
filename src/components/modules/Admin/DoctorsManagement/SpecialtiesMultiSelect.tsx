@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client"
 
+import { useT } from "@/i18n/I18nProvider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -34,20 +35,21 @@ const SpecialtiesMultiSelect = ({
   error,
   getErrorMessage,
 }: SpecialtiesMultiSelectProps) => {
+  const tx = useT().mgmt.specialtyPick
   const selectedTitles = selectedSpecialtyIds
     .map((id) => specialties.find((specialty) => specialty.id === id)?.title)
     .filter((title): title is string => Boolean(title))
 
   const triggerText = isLoadingSpecialties
-    ? "Loading specialties..."
+    ? tx.loadingSpecialties
     : selectedTitles.length > 0
       ? `${selectedTitles.length} selected`
-      : "Select specialties"
+      : tx.selectSpecialties
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
-        <Label className={cn(error && "text-destructive")}>Specialties</Label>
+        <Label className={cn(error && "text-destructive")}>{tx.specialties}</Label>
         {selectedSpecialtyIds.length > 0 && (
           <div className="flex flex-wrap justify-end gap-1">
             {selectedSpecialtyIds.map((specialtyId) => {
@@ -84,9 +86,9 @@ const SpecialtiesMultiSelect = ({
           className="w-(--radix-dropdown-menu-trigger-width) max-h-72 overflow-y-auto"
         >
           {isLoadingSpecialties ? (
-            <p className="text-muted-foreground px-2 py-1.5 text-sm">Loading specialties...</p>
+            <p className="text-muted-foreground px-2 py-1.5 text-sm">{tx.loadingSpecialties}</p>
           ) : specialties.length === 0 ? (
-            <p className="text-muted-foreground px-2 py-1.5 text-sm">No specialties available.</p>
+            <p className="text-muted-foreground px-2 py-1.5 text-sm">{tx.noSpecialtiesAvailable}</p>
           ) : (
             specialties.map((specialty) => {
               const checked = selectedSpecialtyIds.includes(specialty.id)

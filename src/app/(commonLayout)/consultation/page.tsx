@@ -1,6 +1,6 @@
 import DoctorsList from "@/components/modules/Consultation/DoctorsList";
 import { getAllSpecialties, getDoctors } from "@/services/doctor.services";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getCurrentUser } from "@/lib/auth/currentUser";
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
 
 const SPECIALTIES_FILTER_KEY = "specialties.specialty.title";

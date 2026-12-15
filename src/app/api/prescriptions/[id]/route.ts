@@ -1,4 +1,4 @@
-import { openStoredPdf } from "@/lib/server/openStoredPdf"
+import { openStoredPdf } from "@/lib/http/openStoredPdf"
 import { type NextRequest } from "next/server"
 
 /** Opens a prescription PDF in the browser (its patient, its doctor, or an admin). */

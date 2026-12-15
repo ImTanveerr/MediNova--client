@@ -1,4 +1,4 @@
-import DiagnosticsLanding from "@/components/modules/Home/diagnostics/DiagnosticsLanding"
+import DiagnosticsLanding from "@/components/modules/Diagnostics/DiagnosticsLanding"
 import { getPublicDiagnosticCatalog } from "@/services/diagnostic.services"
 import type { Metadata } from "next"
 import { getT } from "@/i18n/server"

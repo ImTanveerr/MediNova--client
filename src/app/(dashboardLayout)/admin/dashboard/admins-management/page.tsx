@@ -1,5 +1,5 @@
 import AdminsTable from "@/components/modules/Admin/AdminsManagement/AdminsTable"
-import { getCurrentUser } from "@/lib/currentUser"
+import { getCurrentUser } from "@/lib/auth/currentUser"
 
 const AdminsManagementPage = async () => {
   const userInfo = await getCurrentUser()

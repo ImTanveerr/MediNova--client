@@ -1,4 +1,5 @@
 "use client"
+import { useT } from "@/i18n/I18nProvider"
 
 import { FormInput, FormTextarea, zodFieldErrors } from "@/components/shared/form/FormInput"
 import { Button } from "@/components/ui/button"
@@ -28,6 +29,7 @@ const emptyValues = { name: "", contactNumber: "", address: "" }
 
 /** Admins correct a patient's contact details. Medical data stays with the patient. */
 const EditPatientDialog = ({ open, onOpenChange, patient }: EditPatientDialogProps) => {
+  const tx = useT().mgmt.patientEdit
   const queryClient = useQueryClient()
   const [values, setValues] = useState(emptyValues)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -71,7 +73,7 @@ const EditPatientDialog = ({ open, onOpenChange, patient }: EditPatientDialogPro
       return
     }
 
-    toast.success("Patient updated")
+    toast.success(tx.patientUpdated)
     onOpenChange(false)
     void queryClient.invalidateQueries({ queryKey: ["patients"] })
     void queryClient.invalidateQueries({ queryKey: ["patient", patient.id] })
@@ -82,7 +84,7 @@ const EditPatientDialog = ({ open, onOpenChange, patient }: EditPatientDialogPro
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <DialogHeader>
-            <DialogTitle>Edit patient</DialogTitle>
+            <DialogTitle>{tx.editPatient}</DialogTitle>
             <DialogDescription>
               Correct {patient?.email ?? "this patient"}&apos;s contact details. Email and health records can only be changed by the patient.
             </DialogDescription>
@@ -90,7 +92,7 @@ const EditPatientDialog = ({ open, onOpenChange, patient }: EditPatientDialogPro
 
           <FormInput
             id="patient-name"
-            label="Full name"
+            label={tx.fullName}
             value={values.name}
             onChange={(event) => setValues((prev) => ({ ...prev, name: event.target.value }))}
             error={errors.name}
@@ -98,15 +100,15 @@ const EditPatientDialog = ({ open, onOpenChange, patient }: EditPatientDialogPro
           />
           <FormInput
             id="patient-contact"
-            label="Contact number (optional)"
+            label={tx.contactNumberOptional}
             value={values.contactNumber}
             onChange={(event) => setValues((prev) => ({ ...prev, contactNumber: event.target.value }))}
             error={errors.contactNumber}
-            placeholder="01XXXXXXXXX"
+            placeholder={tx.t01xxxxxxxxx}
           />
           <FormTextarea
             id="patient-address"
-            label="Address (optional)"
+            label={tx.addressOptional}
             value={values.address}
             onChange={(event) => setValues((prev) => ({ ...prev, address: event.target.value }))}
             error={errors.address}
@@ -115,11 +117,11 @@ const EditPatientDialog = ({ open, onOpenChange, patient }: EditPatientDialogPro
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-              Cancel
+              {tx.cancel}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Save changes
+              {tx.saveChanges}
             </Button>
           </DialogFooter>
         </form>

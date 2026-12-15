@@ -1,5 +1,8 @@
 "use client";
 
+import { fmt } from "@/i18n/define";
+import { useT } from "@/i18n/I18nProvider";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -76,6 +79,7 @@ const DataTablePagination = <TData,>({
   totalPages,
   isLoading,
 }: DataTablePaginationProps<TData>) => {
+  const tt = useT().dash
   const pagination = table.getState().pagination;
   const pageSize = pagination.pageSize;
   const currentPage = pagination.pageIndex + 1;
@@ -145,7 +149,7 @@ const DataTablePagination = <TData,>({
           disabled={!table.getCanPreviousPage() || isLoading}
         >
           <ChevronLeft className="h-4 w-4" />
-          Prev
+          {tt.table.prev}
         </Button>
 
         {paginationItems.map((item) => {
@@ -200,15 +204,15 @@ const DataTablePagination = <TData,>({
           onClick={() => table.nextPage()}
           disabled={!table.getCanNextPage() || isLoading}
         >
-          Next
+          {tt.table.next}
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <Select value={pageSizeSelectValue} onValueChange={onPageSizeSelect}>
-          <SelectTrigger className="w-24" aria-label="Rows per page">
-            <SelectValue placeholder="Limit" />
+          <SelectTrigger className="w-24" aria-label={tt.table.rowsPerPage}>
+            <SelectValue placeholder={tt.table.limit} />
           </SelectTrigger>
 
           <SelectContent>
@@ -217,10 +221,10 @@ const DataTablePagination = <TData,>({
                 {size}
               </SelectItem>
             ))}
-            <SelectItem value="custom">Custom</SelectItem>
+            <SelectItem value="custom">{tt.table.custom}</SelectItem>
           </SelectContent>
         </Select>
-        <span>rows</span>
+        <span>{tt.table.rows}</span>
 
         {showCustomInput && (
           <div className="flex items-center gap-2">
@@ -228,7 +232,7 @@ const DataTablePagination = <TData,>({
               type="number"
               min={1}
               className="h-9 w-24"
-              aria-label="Rows per page"
+              aria-label={tt.table.rowsPerPage}
               value={customPageSize}
               onChange={(event) => setCustomPageSize(event.target.value)}
               onKeyDown={(event) => {
@@ -244,13 +248,13 @@ const DataTablePagination = <TData,>({
               onClick={applyCustomPageSize}
               disabled={isLoading}
             >
-              Apply
+              {tt.table.apply}
             </Button>
           </div>
         )}
 
         <span className="ml-2">
-          Total {totalRows ?? 0} items, {computedTotalPages} pages
+          {fmt(tt.table.total, { rows: totalRows ?? 0, pages: computedTotalPages })}
         </span>
       </div>
     </div>

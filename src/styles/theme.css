@@ -6,7 +6,7 @@
  * 3. Tailwind mapping (@theme inline): makes every token a utility, e.g. bg-page, text-ink,
  *    bg-panel, text-panel-muted, bg-accent, text-primary, bg-success-soft, text-rating.
  *
- * Components should only use these tokens (plus white/black overlays on panels), never a raw
+ * Components should only use these tokens (plus the panel-tint overlays on panels), never a raw
  * Tailwind hue like violet-500 or amber-100. To re-colour the product, change this file.
  */
 
@@ -37,13 +37,17 @@
   --page: var(--sand-50);
   --ink: var(--navy-900);
 
-  /* Emphasis panels (info strip, footer, call-to-action, banners): navy in both themes */
+  /* Emphasis panels (hero, info strip, footer, call-to-action, banners): the inverse of the
+     page — navy in light mode, light in dark mode. Tints are overlays for chips/rows on a panel. */
   --panel: var(--navy-900);
   --panel-foreground: oklch(0.97 0.005 240);
   --panel-muted: oklch(0.8 0.02 240);
   --panel-accent: var(--brand-300);
   --panel-danger: oklch(0.8 0.11 20);
   --panel-line: oklch(1 0 0 / 12%);
+  --panel-tint: oklch(1 0 0 / 10%);
+  --panel-tint-strong: oklch(1 0 0 / 16%);
+  --panel-faint: oklch(1 0 0 / 5%);
 
   /* Status — only for meaning, never decoration */
   --success: oklch(0.5 0.12 160);
@@ -93,56 +97,88 @@
 
 /* ── 2. Semantic tokens: dark ────────────────────────────────────── */
 .dark {
-  --page: var(--navy-950);
-  --ink: oklch(0.95 0.008 250);
+  /*
+   * Dark palette: one cool navy family (hue 230) with clear elevation steps —
+   * page 0.185 → surface 0.25 → raised 0.30 (borders 0.42) — and emphasis panels inverted to light mint,
+   * mirroring the navy panels of light mode. Accent teal is softened
+   * (less chroma) so it doesn't glare on the dark background.
+   */
+  --dark-page: oklch(0.185 0.024 230);
+  --dark-surface: oklch(0.25 0.03 230);
+  --dark-raised: oklch(0.3 0.032 230);
+  --dark-line: oklch(0.42 0.03 230);
+  --dark-text: oklch(0.95 0.008 230);
+  --dark-text-muted: oklch(0.82 0.02 230);
+  --dark-accent: oklch(0.8 0.11 186);
 
-  --panel: oklch(0.25 0.035 245);
-  --panel-foreground: oklch(0.97 0.005 240);
-  --panel-muted: oklch(0.8 0.02 240);
-  --panel-accent: var(--brand-300);
-  --panel-danger: oklch(0.8 0.11 20);
-  --panel-line: oklch(1 0 0 / 10%);
+  --page: var(--dark-page);
+  --ink: var(--dark-text);
 
-  --success: oklch(0.82 0.12 160);
-  --success-soft: oklch(0.38 0.07 160 / 0.5);
-  --warning: oklch(0.86 0.12 80);
-  --warning-soft: oklch(0.42 0.08 75 / 0.45);
-  --danger: oklch(0.78 0.13 20);
-  --danger-soft: oklch(0.4 0.12 20 / 0.45);
-  --rating: oklch(0.82 0.15 80);
+  /* inverse panels: light mint sections with navy text */
+  --panel: oklch(0.955 0.018 190);
+  --panel-foreground: oklch(0.22 0.035 230);
+  --panel-muted: oklch(0.42 0.03 230);
+  --panel-accent: oklch(0.43 0.085 186);
+  --panel-danger: oklch(0.5 0.17 25);
+  --panel-line: oklch(0.22 0.035 230 / 14%);
+  --panel-tint: oklch(0.22 0.035 230 / 7%);
+  --panel-tint-strong: oklch(0.22 0.035 230 / 12%);
+  --panel-faint: oklch(0.22 0.035 230 / 5%);
 
-  --background: var(--navy-950);
-  --foreground: oklch(0.95 0.008 250);
-  --card: oklch(0.2 0.025 258);
-  --card-foreground: oklch(0.95 0.008 250);
-  --popover: oklch(0.2 0.025 258);
-  --popover-foreground: oklch(0.95 0.008 250);
-  --primary: var(--brand-400);
-  --primary-foreground: oklch(0.18 0.03 220);
-  --secondary: oklch(0.27 0.03 240);
-  --secondary-foreground: oklch(0.95 0.008 250);
-  --muted: oklch(0.25 0.025 258);
-  --muted-foreground: oklch(0.7 0.02 250);
-  --accent: oklch(0.3 0.05 195 / 0.7);
-  --accent-foreground: oklch(0.92 0.04 186);
-  --destructive: oklch(0.704 0.191 22.216);
+  --success: oklch(0.82 0.11 160);
+  --success-soft: oklch(0.36 0.06 160 / 0.55);
+  --warning: oklch(0.86 0.11 80);
+  --warning-soft: oklch(0.4 0.07 75 / 0.5);
+  --danger: oklch(0.78 0.12 20);
+  --danger-soft: oklch(0.38 0.1 20 / 0.5);
+  --rating: oklch(0.83 0.14 80);
+
+  --background: var(--dark-page);
+  --foreground: var(--dark-text);
+  --card: var(--dark-surface);
+  --card-foreground: var(--dark-text);
+  --popover: var(--dark-surface);
+  --popover-foreground: var(--dark-text);
+  --primary: var(--dark-accent);
+  --primary-foreground: oklch(0.2 0.035 215);
+  --secondary: var(--dark-raised);
+  --secondary-foreground: var(--dark-text);
+  --muted: var(--dark-raised);
+  --muted-foreground: var(--dark-text-muted);
+  --accent: oklch(0.36 0.06 192);
+  --accent-foreground: oklch(0.93 0.05 186);
+  --destructive: oklch(0.7 0.17 22);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.6 0.1 186);
-  --chart-1: oklch(0.72 0.12 184.7);
-  --chart-2: oklch(0.65 0.17 264);
-  --chart-3: oklch(0.8 0.15 70);
-  --chart-4: oklch(0.7 0.19 15);
-  --chart-5: oklch(0.7 0.17 300);
-  --sidebar: oklch(0.13 0.02 258);
-  --sidebar-foreground: oklch(0.8 0.02 250);
-  --sidebar-primary: var(--brand-400);
-  --sidebar-primary-foreground: oklch(0.18 0.03 220);
-  --sidebar-accent: oklch(0.22 0.03 258);
-  --sidebar-accent-foreground: oklch(0.97 0.005 250);
+  --border: var(--dark-line);
+  --input: oklch(0.46 0.03 230);
+  --ring: oklch(0.65 0.09 186);
+  --chart-1: var(--dark-accent);
+  --chart-2: oklch(0.68 0.14 264);
+  --chart-3: oklch(0.8 0.14 70);
+  --chart-4: oklch(0.72 0.17 15);
+  --chart-5: oklch(0.72 0.15 300);
+  --sidebar: oklch(0.145 0.02 230);
+  --sidebar-foreground: oklch(0.82 0.02 230);
+  --sidebar-primary: var(--dark-accent);
+  --sidebar-primary-foreground: oklch(0.2 0.035 215);
+  --sidebar-accent: oklch(0.23 0.028 230);
+  --sidebar-accent-foreground: oklch(0.97 0.005 230);
   --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.6 0.1 186);
+  --sidebar-ring: oklch(0.65 0.09 186);
+}
+
+/* Panels that stay dark in dark mode (closing call-to-action and footer):
+   a raised navy surface instead of the light-mint inverse panel. */
+.dark .panel-stay-dark {
+  --panel: var(--dark-surface);
+  --panel-foreground: var(--dark-text);
+  --panel-muted: var(--dark-text-muted);
+  --panel-accent: var(--dark-accent);
+  --panel-danger: oklch(0.8 0.11 20);
+  --panel-line: oklch(1 0 0 / 16%);
+  --panel-tint: oklch(1 0 0 / 9%);
+  --panel-tint-strong: oklch(1 0 0 / 15%);
+  --panel-faint: oklch(1 0 0 / 4%);
 }
 
 /* ── 3. Tailwind mapping ─────────────────────────────────────────── */
@@ -166,6 +202,9 @@
   --color-panel-accent: var(--panel-accent);
   --color-panel-danger: var(--panel-danger);
   --color-panel-line: var(--panel-line);
+  --color-panel-tint: var(--panel-tint);
+  --color-panel-tint-strong: var(--panel-tint-strong);
+  --color-panel-faint: var(--panel-faint);
 
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);

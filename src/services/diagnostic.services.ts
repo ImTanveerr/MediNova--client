@@ -1,8 +1,8 @@
 "use server"
 
-import { runAction } from "@/lib/actionUtils"
-import { httpClient } from "@/lib/axios/httpClient"
-import { sendMultipart } from "@/lib/multipartRequest"
+import { runAction } from "@/lib/http/actionUtils"
+import { httpClient } from "@/lib/http/httpClient"
+import { sendMultipart } from "@/lib/http/multipartRequest"
 import {
   type IDiagnosticOrder,
   type IDiagnosticOrdersResponse,
@@ -10,6 +10,7 @@ import {
   type IDiagnosticTestPayload,
   type IPublicDiagnosticTest,
   type IVerifiedTestPayment,
+  type ILabResult,
 } from "@/types/diagnostic.types"
 
 const testPath = (id: string) => `/diagnostics/tests/${encodeURIComponent(id)}`
@@ -85,3 +86,10 @@ export const uploadTestReportAction = async (testId: string, formData: FormData)
 
 export const removeTestReportAction = async (testId: string) =>
   runAction(() => httpClient.delete<unknown>(orderedTestPath(testId, "report")), "Couldn't remove the report")
+
+/** Admin: enter the result values (marks the test ready and tells the patient). */
+export const saveTestResultsAction = async (testId: string, results: Omit<ILabResult, "flag">[]) =>
+  runAction(() => httpClient.put<unknown>(orderedTestPath(testId, "results"), { results }), "Couldn't save the results")
+
+export const clearTestResultsAction = async (testId: string) =>
+  runAction(() => httpClient.delete<unknown>(orderedTestPath(testId, "results")), "Couldn't remove the results")

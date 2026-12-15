@@ -1,4 +1,4 @@
-import { openStoredPdf } from "@/lib/server/openStoredPdf"
+import { openStoredPdf } from "@/lib/http/openStoredPdf"
 import { type NextRequest } from "next/server"
 
 /** Opens a prescribed test's lab report (PDF or image): the patient, their doctors, or an admin. */

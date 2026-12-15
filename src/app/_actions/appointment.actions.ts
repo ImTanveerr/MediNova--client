@@ -11,7 +11,7 @@ import {
   type IBookAppointmentResult,
   type IInitiatePaymentResult,
 } from "@/types/appointment.types"
-import { bookAppointmentServerZodSchema } from "@/zod/appointment.validation"
+import { bookAppointmentServerZodSchema } from "@/validations/appointment.validation"
 
 const getActionErrorMessage = (error: unknown, fallbackMessage: string) => {
   if (

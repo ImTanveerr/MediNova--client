@@ -1,3 +1,6 @@
+"use client"
+
+import { useT } from "@/i18n/I18nProvider"
 import { cn } from "@/lib/utils"
 import { type PlanRequestStatus } from "@/types/healthPlan.types"
 import { type MedicineOrderStatus } from "@/types/medicine.types"
@@ -10,28 +13,35 @@ const STYLES = {
   gray: "bg-muted text-muted-foreground",
 } as const
 
-const PLAN: Record<PlanRequestStatus, { label: string; tone: keyof typeof STYLES }> = {
-  NEW: { label: "Received", tone: "blue" },
-  CONTACTED: { label: "Contacted", tone: "amber" },
-  SCHEDULED: { label: "Scheduled", tone: "violet" },
-  COMPLETED: { label: "Completed", tone: "green" },
-  CANCELLED: { label: "Cancelled", tone: "gray" },
+const PLAN: Record<PlanRequestStatus, { tone: keyof typeof STYLES }> = {
+  NEW: { tone: "blue" },
+  CONTACTED: { tone: "amber" },
+  SCHEDULED: { tone: "violet" },
+  COMPLETED: { tone: "green" },
+  CANCELLED: { tone: "gray" },
 }
 
-const ORDER: Record<MedicineOrderStatus, { label: string; tone: keyof typeof STYLES }> = {
-  PENDING: { label: "Placed", tone: "blue" },
-  CONFIRMED: { label: "Confirmed", tone: "amber" },
-  OUT_FOR_DELIVERY: { label: "On the way", tone: "violet" },
-  DELIVERED: { label: "Delivered", tone: "green" },
-  CANCELLED: { label: "Cancelled", tone: "gray" },
+const ORDER: Record<MedicineOrderStatus, { tone: keyof typeof STYLES }> = {
+  PENDING: { tone: "blue" },
+  CONFIRMED: { tone: "amber" },
+  OUT_FOR_DELIVERY: { tone: "violet" },
+  DELIVERED: { tone: "green" },
+  CANCELLED: { tone: "gray" },
 }
 
-export const planStatusLabel = (status: PlanRequestStatus) => PLAN[status].label
-export const orderStatusLabel = (status: MedicineOrderStatus) => ORDER[status].label
+/** Status names in the current language. */
+export const usePlanStatusLabel = () => {
+  const labels = useT().svc.planStatus
+  return (status: PlanRequestStatus) => labels[status]
+}
+export const useOrderStatusLabel = () => {
+  const labels = useT().svc.orderStatus
+  return (status: MedicineOrderStatus) => labels[status]
+}
 
 const Pill = ({ label, tone }: { label: string; tone: keyof typeof STYLES }) => (
   <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", STYLES[tone])}>{label}</span>
 )
 
-export const PlanRequestBadge = ({ status }: { status: PlanRequestStatus }) => <Pill {...PLAN[status]} />
-export const MedicineOrderBadge = ({ status }: { status: MedicineOrderStatus }) => <Pill {...ORDER[status]} />
+export const PlanRequestBadge = ({ status }: { status: PlanRequestStatus }) => <Pill label={useT().svc.planStatus[status]} tone={PLAN[status].tone} />
+export const MedicineOrderBadge = ({ status }: { status: MedicineOrderStatus }) => <Pill label={useT().svc.orderStatus[status]} tone={ORDER[status].tone} />

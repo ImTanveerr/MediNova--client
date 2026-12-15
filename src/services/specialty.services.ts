@@ -1,8 +1,8 @@
 "use server";
 
-import { runAction } from "@/lib/actionUtils";
-import { httpClient } from "@/lib/axios/httpClient";
-import { sendMultipart } from "@/lib/multipartRequest";
+import { runAction } from "@/lib/http/actionUtils";
+import { httpClient } from "@/lib/http/httpClient";
+import { sendMultipart } from "@/lib/http/multipartRequest";
 import { type ISpecialty } from "@/types/specialty.types";
 
 export const getSpecialties = async () => httpClient.get<ISpecialty[]>("/specialties");

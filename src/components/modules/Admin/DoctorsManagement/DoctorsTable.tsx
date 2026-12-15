@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n/I18nProvider";
 
 import PageHeader from "@/components/shared/PageHeader";
 
@@ -25,7 +26,7 @@ import CreateDoctorFormModal from "./CreateDoctorFormModal";
 import DeleteDoctorConfirmationDialog from "./DeleteDoctorConfirmationDialog";
 import EditDoctorFormModal from "./EditDoctorFormModal";
 import ViewDoctorProfileDialog from "./ViewDoctorProfileDialog";
-import { doctorColumns } from "./doctorsColumns";
+import { buildDoctorColumns } from "./doctorsColumns";
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
@@ -39,6 +40,8 @@ const DOCTOR_FILTER_DEFINITIONS = [
 
 
 const DoctorsTable = ({ initialQueryString }: { initialQueryString: string }) => {
+  const tx = useT().mgmt.doctors
+  const columns = useMemo(() => buildDoctorColumns(tx), [tx])
     const searchParams = useSearchParams();
     const {
       viewingItem,
@@ -109,17 +112,17 @@ const DoctorsTable = ({ initialQueryString }: { initialQueryString: string }) =>
       return [
         {
           id: "gender",
-          label: "Gender",
+          label: tx.gender,
           type: "single-select",
           options: [
-            { label: "Male", value: "MALE" },
-            { label: "Female", value: "FEMALE" },
-            { label: "Other", value: "OTHER" },
+            { label: tx.male, value: "MALE" },
+            { label: tx.female, value: "FEMALE" },
+            { label: tx.other, value: "OTHER" },
           ],
         },
         {
           id: SPECIALTIES_FILTER_KEY,
-          label: "Specialties",
+          label: tx.specialties,
           type: "multi-select",
           options: specialties.map((specialty) => ({
             label: specialty.title,
@@ -128,11 +131,11 @@ const DoctorsTable = ({ initialQueryString }: { initialQueryString: string }) =>
         },
         {
           id: "appointmentFee",
-          label: "Fee Range",
+          label: tx.feeRange,
           type: "range",
         },
       ];
-    }, [specialties]);
+    }, [specialties, tx]);
 
     const filterValuesForTable = useMemo<DataTableFilterValues>(() => {
       return {
@@ -145,15 +148,15 @@ const DoctorsTable = ({ initialQueryString }: { initialQueryString: string }) =>
     return (
       <>
         <PageHeader
-          eyebrow="User management"
-          title="Doctors"
-          description="Onboard doctors, assign their specialties, and keep profiles and fees up to date."
+          eyebrow={tx.userManagement}
+          title={tx.doctors}
+          description={tx.onboardDoctorsAssignTheir}
         />
         <DataTable
           data={doctors}
-          columns={doctorColumns}
+          columns={columns}
           isLoading={isLoading || isFetching || isRouteRefreshPending}
-          emptyMessage="No doctors found."
+          emptyMessage={tx.noDoctorsFound}
           sorting={{
             state: optimisticSortingState,
             onSortingChange: handleSortingChange,
@@ -164,7 +167,7 @@ const DoctorsTable = ({ initialQueryString }: { initialQueryString: string }) =>
           }}
           search={{
             initialValue: searchTermFromUrl,
-            placeholder: "Search doctor by name, email...",
+            placeholder: tx.searchDoctorByName,
             debounceMs: 700,
             onDebouncedChange: handleDebouncedSearchChange,
           }}

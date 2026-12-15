@@ -1,10 +1,9 @@
 "use server"
 
-import { httpClient } from "@/lib/axios/httpClient"
+import { httpClient } from "@/lib/http/httpClient"
 import {
   type IAllDoctorsAvailability,
   type IClinicSettings,
-  type IDoctorSessions,
   type IMyAvailability,
   type IReplaceAvailabilityPayload,
   type IUpdateClinicSettingsPayload,
@@ -27,7 +26,3 @@ export const replaceMyAvailability = async (payload: IReplaceAvailabilityPayload
 
 /** Admin: every doctor's weekly pattern. */
 export const getAllDoctorsAvailability = async () => httpClient.get<IAllDoctorsAvailability>("/availability/doctors")
-
-/** Public: a doctor's upcoming bookable sessions with serials left. */
-export const getDoctorSessions = async (doctorId: string) =>
-  httpClient.get<IDoctorSessions>(`/availability/doctors/${encodeURIComponent(doctorId)}/sessions`)

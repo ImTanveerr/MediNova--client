@@ -1,5 +1,7 @@
 "use client"
 
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 import { QueryError } from "@/components/shared/QueryStatus"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,17 +21,14 @@ import {
   NextVisitCard,
   ProfessionalCard,
   ProfileFields,
-  ROLE_LABEL,
   StatTile,
   upcomingAppointments,
 } from "./ProfileCards"
 import ProfileDetailsForm from "./ProfileDetailsForm"
 import ProfilePhotoEditor from "./ProfilePhotoEditor"
 
-const GENDER_LABEL: Record<string, string> = { MALE: "Male", FEMALE: "Female", OTHER: "Other" }
-
 const ProfileSkeleton = () => (
-  <div className="space-y-6" aria-busy="true" aria-label="Loading profile">
+  <div className="space-y-6" aria-busy="true" aria-label={useT().profile.loading}>
     <Skeleton className="h-56 rounded-3xl" />
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}
@@ -42,6 +41,7 @@ const ProfileSkeleton = () => (
 )
 
 const MyProfile = () => {
+  const p = useT().profile
   const [editing, setEditing] = useState(false)
   const now = useNow()
   const { data: response, isLoading, error, refetch, isFetching } = useQuery({ queryKey: ["me"], queryFn: getMe })
@@ -61,8 +61,8 @@ const MyProfile = () => {
   const specialties = me.doctor?.specialties?.map((s) => s.specialty?.title).filter(Boolean) as string[] | undefined
 
   const subtitle = isDoctor
-    ? [me.doctor?.designation, specialties?.join(", ")].filter(Boolean).join(" · ") || "Doctor"
-    : ROLE_LABEL[me.role] ?? me.role
+    ? [me.doctor?.designation, specialties?.join(", ")].filter(Boolean).join(" · ") || p.role.DOCTOR
+    : (p.role as Record<string, string>)[me.role] ?? me.role
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -78,7 +78,7 @@ const MyProfile = () => {
           <div className="min-w-0 flex-1 sm:pt-5">
             <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl lg:text-3xl">
               <span className="min-w-0 break-words">{name}</span>
-              {me.emailVerified && <BadgeCheck className="h-5 w-5 shrink-0 text-teal-600" aria-label="Verified email" />}
+              {me.emailVerified && <BadgeCheck className="h-5 w-5 shrink-0 text-teal-600" aria-label={p.verifiedEmail} />}
             </h1>
             <p className="mt-0.5 text-muted-foreground">{subtitle}</p>
             {profile?.address && (
@@ -88,7 +88,7 @@ const MyProfile = () => {
             )}
           </div>
           <Button className="w-full sm:mt-4 sm:w-auto" onClick={() => setEditing(true)} disabled={editing}>
-            <Pencil className="h-4 w-4" /> Edit profile
+            <Pencil className="h-4 w-4" /> {p.editProfile}
           </Button>
         </div>
       </section>
@@ -96,22 +96,22 @@ const MyProfile = () => {
       {/* ------------------------------------------------ stats */}
       {isPatient && me.patient && (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <StatTile icon={CalendarCheck2} label="Upcoming visits" value={upcoming.length} />
-          <StatTile icon={Ticket} label="All appointments" value={me.patient.appointments?.length ?? 0} />
-          <StatTile icon={FileText} label="Prescriptions" value={me.patient.prescriptions?.length ?? 0} />
-          <StatTile icon={FolderHeart} label="Medical reports" value={me.patient.medicalReports?.length ?? 0} />
+          <StatTile icon={CalendarCheck2} label={p.stats.upcomingVisits} value={upcoming.length} />
+          <StatTile icon={Ticket} label={p.stats.allAppointments} value={me.patient.appointments?.length ?? 0} />
+          <StatTile icon={FileText} label={p.stats.prescriptions} value={me.patient.prescriptions?.length ?? 0} />
+          <StatTile icon={FolderHeart} label={p.stats.medicalReports} value={me.patient.medicalReports?.length ?? 0} />
         </div>
       )}
       {isDoctor && me.doctor && (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <StatTile icon={Users} label="Upcoming patients" value={upcoming.length} />
-          <StatTile icon={Ticket} label="All appointments" value={me.doctor.appointments?.length ?? 0} />
-          <StatTile icon={ClipboardList} label="Prescriptions" value={me.doctor.prescriptions?.length ?? 0} />
+          <StatTile icon={Users} label={p.stats.upcomingPatients} value={upcoming.length} />
+          <StatTile icon={Ticket} label={p.stats.allAppointments} value={me.doctor.appointments?.length ?? 0} />
+          <StatTile icon={ClipboardList} label={p.stats.prescriptions} value={me.doctor.prescriptions?.length ?? 0} />
           <StatTile
             icon={Star}
-            label="Rating"
-            value={me.doctor.averageRating ? me.doctor.averageRating.toFixed(1) : "New"}
-            hint={`${me.doctor.reviews?.length ?? 0} review(s) · ${me.doctor.experience ?? 0} yrs exp.`}
+            label={p.stats.rating}
+            value={me.doctor.averageRating ? me.doctor.averageRating.toFixed(1) : p.stats.new}
+            hint={fmt(p.stats.ratingHint, { reviews: me.doctor.reviews?.length ?? 0, years: me.doctor.experience ?? 0 })}
           />
         </div>
       )}
@@ -122,14 +122,14 @@ const MyProfile = () => {
           <Card className="gap-4">
             <CardHeader className="flex flex-row items-start justify-between gap-3">
               <div className="space-y-1.5">
-                <CardTitle className="text-base">Personal details</CardTitle>
+                <CardTitle className="text-base">{p.details.title}</CardTitle>
                 <CardDescription>
-                  {isPatient ? "Keep these up to date so doctors can reach you." : "Your name and how to reach you."}
+                  {isPatient ? p.details.patientLead : p.details.otherLead}
                 </CardDescription>
               </div>
               {!editing && (
                 <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-                  <Pencil className="h-4 w-4" /> Edit
+                  <Pencil className="h-4 w-4" /> {p.edit}
                 </Button>
               )}
             </CardHeader>
@@ -148,11 +148,11 @@ const MyProfile = () => {
               <CardContent>
                 <ProfileFields
                   fields={[
-                    { label: "Full name", value: name },
-                    ...(isPatient ? [{ label: "Gender", value: GENDER_LABEL[me.patient?.patientHealthData?.gender ?? ""] }] : []),
-                    { label: "Contact number", value: profile?.contactNumber },
-                    { label: "Email", value: me.email, wide: isAdmin },
-                    ...(!isAdmin ? [{ label: "Address", value: profile?.address, wide: isPatient }] : []),
+                    { label: p.details.fullName, value: name },
+                    ...(isPatient ? [{ label: p.details.gender, value: (p.gender as Record<string, string>)[me.patient?.patientHealthData?.gender ?? ""] }] : []),
+                    { label: p.details.contact, value: profile?.contactNumber },
+                    { label: p.details.email, value: me.email, wide: isAdmin },
+                    ...(!isAdmin ? [{ label: p.details.address, value: profile?.address, wide: isPatient }] : []),
                   ]}
                 />
               </CardContent>

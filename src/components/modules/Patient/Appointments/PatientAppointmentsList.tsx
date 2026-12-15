@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 import { changeAppointmentStatusAction } from "@/services/appointment.services"
 import { type IAppointment } from "@/types/appointment.types"
 import { useMutation } from "@tanstack/react-query"
-import { AlertCircle, CalendarClock, CreditCard, FileDown, Ticket, XCircle } from "lucide-react"
+import { AlertCircle, CalendarClock, CalendarSync, CreditCard, FileDown, Ticket, UserRound, XCircle } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useNow } from "@/hooks/useNow"
@@ -22,6 +22,7 @@ import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import { fmt } from "@/i18n/define"
 import { useT } from "@/i18n/I18nProvider"
+import RescheduleDialog, { rescheduleBlock } from "./RescheduleDialog"
 
 interface PatientAppointmentsListProps {
   appointments: IAppointment[]
@@ -37,12 +38,14 @@ const AppointmentCard = ({
   isUpcoming,
   onPay,
   onCancel,
+  onReschedule,
   isPaying,
 }: {
   appointment: IAppointment
   isUpcoming: boolean
   onPay: (id: string) => void
   onCancel: (appointment: IAppointment) => void
+  onReschedule: (appointment: IAppointment) => void
   isPaying: boolean
 }) => {
   const isActive = appointment.status !== "CANCELED" && appointment.status !== "COMPLETED"
@@ -51,7 +54,12 @@ const AppointmentCard = ({
   const fee = appointment.payment?.amount ?? appointment.doctor?.appointmentFee
   const now = useNow()
   const doctorId = appointment.doctorId || appointment.doctor?.id
-  const a = useT().patient.appointments
+  const tt = useT()
+  const a = tt.patient.appointments
+  const f = tt.family
+  // Moving is offered while the API would allow it (checked again on the server).
+  const canMove = isUpcoming && now > 0 && rescheduleBlock(appointment, now) === null
+  const moved = appointment.rescheduleCount ?? 0
   // Live position only for today's visits that haven't finished (now is 0 until hydrated).
   const showLiveQueue =
     Boolean(now && doctorId && appointment.tokenNumber && appointment.sessionStart) &&
@@ -68,6 +76,13 @@ const AppointmentCard = ({
             <div className="flex flex-wrap gap-1.5 pt-1">
               <AppointmentStatusBadge status={appointment.status} />
               <PaymentStatusBadge status={appointment.paymentStatus} />
+              {appointment.familyMember && (
+                <Badge variant="secondary" className="gap-1">
+                  <UserRound className="size-3" aria-hidden />
+                  {fmt(f.booking.forLabel, { name: appointment.familyMember.name })} · {f.relation[appointment.familyMember.relation]}
+                </Badge>
+              )}
+              {moved > 0 && <Badge variant="outline">{moved === 1 ? f.reschedule.moved1 : fmt(f.reschedule.movedN, { n: moved })}</Badge>}
             </div>
           </div>
 
@@ -118,6 +133,12 @@ const AppointmentCard = ({
           </Button>
         )}
 
+        {canMove && (
+          <Button variant="outline" size="sm" onClick={() => onReschedule(appointment)}>
+            <CalendarSync className="size-4" /> {f.reschedule.button}
+          </Button>
+        )}
+
         {canCancel && (
           <Button variant="outline" size="sm" onClick={() => onCancel(appointment)} className="text-destructive hover:text-destructive">
             <XCircle className="size-4" /> {a.cancel}
@@ -139,6 +160,7 @@ const PatientAppointmentsList = ({ appointments, feedbackType, feedbackMessage }
   const router = useRouter()
   const now = useNow()
   const [cancelling, setCancelling] = useState<IAppointment | null>(null)
+  const [moving, setMoving] = useState<IAppointment | null>(null)
   const a = useT().patient.appointments
 
   const initiatePaymentMutation = useMutation({ mutationFn: initiateAppointmentPaymentAction })
@@ -177,6 +199,7 @@ const PatientAppointmentsList = ({ appointments, feedbackType, feedbackMessage }
           isUpcoming={isUpcoming}
           onPay={(id) => void handlePayNow(id)}
           onCancel={setCancelling}
+          onReschedule={setMoving}
           isPaying={initiatePaymentMutation.isPending}
         />
       ))}
@@ -244,6 +267,8 @@ const PatientAppointmentsList = ({ appointments, feedbackType, feedbackMessage }
           )}
         </>
       )}
+
+      <RescheduleDialog appointment={moving} onOpenChange={(open) => !open && setMoving(null)} />
 
       <ConfirmActionDialog
         open={!!cancelling}

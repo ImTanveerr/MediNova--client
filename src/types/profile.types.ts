@@ -1,5 +1,5 @@
 import { type IAvailabilitySlot } from "@/types/availability.types";
-import { type UserRole } from "@/lib/authUtils";
+import { type UserRole } from "@/lib/auth/authUtils";
 
 export type BloodGroup =
   | "A_POSITIVE"

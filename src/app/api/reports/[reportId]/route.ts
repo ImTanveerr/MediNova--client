@@ -1,4 +1,4 @@
-import { openStoredPdf } from "@/lib/server/openStoredPdf"
+import { openStoredPdf } from "@/lib/http/openStoredPdf"
 import { type NextRequest } from "next/server"
 
 /** Opens a patient's medical report (PDF or image) in the browser: the patient, their doctors, or an admin. */

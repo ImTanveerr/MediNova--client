@@ -1,7 +1,7 @@
 "use server"
 
-import { runAction } from "@/lib/actionUtils"
-import { httpClient } from "@/lib/axios/httpClient"
+import { runAction } from "@/lib/http/actionUtils"
+import { httpClient } from "@/lib/http/httpClient"
 import {
   type IAppointment,
   type IBookAppointmentPayload,
@@ -47,14 +47,6 @@ export const getMyAppointments = async () => {
   }
 }
 
-export const getMySingleAppointment = async (appointmentId: string) => {
-  try {
-    return await httpClient.get<IAppointment>(`/appointments/my-single-appointment/${appointmentId}`)
-  } catch (error) {
-    throw error
-  }
-}
-
 /** Admin: every appointment in the system (includes doctor, patient, payment) */
 export const getAllAppointments = async () => {
   return await httpClient.get<IAppointment[]>("/appointments/all-appointments")
@@ -65,6 +57,13 @@ export const changeAppointmentStatusAction = async (id: string, status: string) 
   runAction(
     () => httpClient.patch<IAppointment>(`/appointments/change-appointment-status/${id}`, { status }),
     "Failed to update appointment status",
+  )
+
+/** Patient: move an upcoming visit to another session of the same doctor (new serial there). */
+export const rescheduleAppointmentAction = async (id: string, payload: { date: string; startTime: string }) =>
+  runAction(
+    () => httpClient.patch<IAppointment>(`/appointments/${encodeURIComponent(id)}/reschedule`, payload),
+    "Couldn't move the visit",
   )
 
 /** Doctor/admin: the called patient isn't here (noShow true), or they turned up after all (false). */

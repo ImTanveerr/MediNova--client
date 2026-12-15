@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import { FormInput, FormTextarea } from "@/components/shared/form/FormInput"
 import { Button } from "@/components/ui/button"
@@ -34,6 +36,7 @@ const toValues = (plan?: IHealthPlan | null): Values => ({
 })
 
 const HealthPlanFormDialog = ({ open, onOpenChange, plan }: { open: boolean; onOpenChange: (open: boolean) => void; plan?: IHealthPlan | null }) => {
+  const tx = useT().mgmt.planForm
   const isEdit = !!plan
   const queryClient = useQueryClient()
   const [values, setValues] = useState<Values>(() => toValues(plan))
@@ -75,11 +78,11 @@ const HealthPlanFormDialog = ({ open, onOpenChange, plan }: { open: boolean; onO
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     const next: typeof errors = {}
-    if (values.name.trim().length < 3) next.name = "Enter the plan name"
-    if (values.summary.trim().length < 5) next.summary = "Add a one-line summary"
+    if (values.name.trim().length < 3) next.name = tx.enterPlanName
+    if (values.summary.trim().length < 5) next.summary = tx.addOneLineSummary
     const price = Number(values.price)
-    if (!Number.isFinite(price) || price <= 0) next.price = "Enter a price above 0"
-    if (!values.testIds.length && !values.includesConsultation) next.testIds = "Include at least one test or a consultation"
+    if (!Number.isFinite(price) || price <= 0) next.price = tx.enterPriceAbove0
+    if (!values.testIds.length && !values.includesConsultation) next.testIds = tx.includeLeastOneTest
     setErrors(next)
     if (Object.keys(next).length) return
     const result = await mutateAsync()
@@ -87,7 +90,7 @@ const HealthPlanFormDialog = ({ open, onOpenChange, plan }: { open: boolean; onO
       toast.error(result.message)
       return
     }
-    toast.success(isEdit ? "Plan updated" : "Plan created")
+    toast.success(isEdit ? tx.planUpdated : tx.planCreated)
     void queryClient.invalidateQueries({ queryKey: ["health-plans"] })
     onOpenChange(false)
   }
@@ -97,25 +100,25 @@ const HealthPlanFormDialog = ({ open, onOpenChange, plan }: { open: boolean; onO
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
         <form onSubmit={submit} noValidate className="space-y-5">
           <DialogHeader>
-            <DialogTitle>{isEdit ? "Edit plan" : "New health plan"}</DialogTitle>
-            <DialogDescription>Patients see active plans on the Health Plans page and can request them.</DialogDescription>
+            <DialogTitle>{isEdit ? tx.editPlan : tx.newHealthPlan}</DialogTitle>
+            <DialogDescription>{tx.patientsSeeActivePlans}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormInput id="hp-name" label="Plan name" maxLength={80} placeholder="e.g. Diabetes checkup" value={values.name} onChange={(e) => set("name", e.target.value)} error={errors.name} />
-            <FormInput id="hp-price" label="Plan price (BDT)" type="number" inputMode="decimal" min={1} step="any" value={values.price} onChange={(e) => set("price", e.target.value)} error={errors.price}
-              hint={testsValue ? `Selected tests cost ${formatCurrency(testsValue)} separately` : undefined} />
+            <FormInput id="hp-name" label={tx.planName} maxLength={80} placeholder={tx.eGDiabetesCheckup} value={values.name} onChange={(e) => set("name", e.target.value)} error={errors.name} />
+            <FormInput id="hp-price" label={tx.planPriceBdt} type="number" inputMode="decimal" min={1} step="any" value={values.price} onChange={(e) => set("price", e.target.value)} error={errors.price}
+              hint={testsValue ? fmt(tx.testsCost, { amount: formatCurrency(testsValue) }) : undefined} />
           </div>
-          <FormInput id="hp-summary" label="One-line summary" maxLength={160} placeholder="e.g. Sugar, kidney and cholesterol checks with a doctor's review" value={values.summary} onChange={(e) => set("summary", e.target.value)} error={errors.summary} />
-          <FormInput id="hp-audience" label="Who it's for (optional)" maxLength={120} placeholder="e.g. Adults with diabetes or pre-diabetes" value={values.audience} onChange={(e) => set("audience", e.target.value)} />
+          <FormInput id="hp-summary" label={tx.oneLineSummary} maxLength={160} placeholder={tx.eGSugarKidney} value={values.summary} onChange={(e) => set("summary", e.target.value)} error={errors.summary} />
+          <FormInput id="hp-audience" label={tx.whoSOptional} maxLength={120} placeholder={tx.eGAdultsDiabetes} value={values.audience} onChange={(e) => set("audience", e.target.value)} />
 
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Included tests</legend>
+            <legend className="text-sm font-medium">{tx.includedTests}</legend>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input value={testSearch} onChange={(e) => setTestSearch(e.target.value)} placeholder="Search tests…" aria-label="Search tests" className="pl-9" />
+              <Input value={testSearch} onChange={(e) => setTestSearch(e.target.value)} placeholder={tx.searchTests} aria-label={tx.searchTests2} className="pl-9" />
             </div>
             <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border p-2">
-              {tests.length === 0 && <p className="p-2 text-sm text-muted-foreground">Add tests under Diagnostic Tests first.</p>}
+              {tests.length === 0 && <p className="p-2 text-sm text-muted-foreground">{tx.addTestsUnderDiagnostic}</p>}
               {visibleTests.map((t) => (
                 <label key={t.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
                   <Checkbox
@@ -130,8 +133,8 @@ const HealthPlanFormDialog = ({ open, onOpenChange, plan }: { open: boolean; onO
             {errors.testIds && <p role="alert" className="text-sm text-destructive">{errors.testIds}</p>}
           </fieldset>
 
-          <FormTextarea id="hp-features" label="Other benefits (optional, one per line)" rows={3} value={values.features} onChange={(e) => set("features", e.target.value)} placeholder={"Free follow-up within 30 days\nDiet chart"} />
-          <FormTextarea id="hp-description" label="Description (optional)" rows={3} maxLength={2000} value={values.description} onChange={(e) => set("description", e.target.value)} />
+          <FormTextarea id="hp-features" label={tx.otherBenefitsOptionalOne} rows={3} value={values.features} onChange={(e) => set("features", e.target.value)} placeholder={tx.featuresPlaceholder} />
+          <FormTextarea id="hp-description" label={tx.descriptionOptional} rows={3} maxLength={2000} value={values.description} onChange={(e) => set("description", e.target.value)} />
 
           <div className="flex flex-wrap items-end gap-6">
             <label className="flex cursor-pointer items-center gap-2 text-sm">
@@ -141,14 +144,14 @@ const HealthPlanFormDialog = ({ open, onOpenChange, plan }: { open: boolean; onO
               <Checkbox checked={values.isActive} onCheckedChange={(c) => set("isActive", c === true)} /> Shown to patients
             </label>
             <div className="grid gap-1">
-              <Label htmlFor="hp-order" className="text-xs">Order on the page</Label>
+              <Label htmlFor="hp-order" className="text-xs">{tx.orderPage}</Label>
               <Input id="hp-order" type="number" min={0} className="h-9 w-24" value={values.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} />
             </div>
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>Cancel</Button>
-            <Button type="submit" disabled={isPending}>{isPending && <Loader2 className="size-4 animate-spin" />}{isEdit ? "Save changes" : "Create plan"}</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>{tx.cancel}</Button>
+            <Button type="submit" disabled={isPending}>{isPending && <Loader2 className="size-4 animate-spin" />}{isEdit ? tx.saveChanges : tx.createPlan}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

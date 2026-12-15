@@ -1,4 +1,5 @@
 "use client"
+import { useT } from "@/i18n/I18nProvider"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -24,6 +25,7 @@ const initials = (name: string) =>
 
 /** Avatar with change/remove controls. Uploads straight away (Cloudinary via PATCH /users/me). */
 const ProfilePhotoEditor = ({ name, photoUrl }: ProfilePhotoEditorProps) => {
+  const t = useT().profile.photo
   const queryClient = useQueryClient()
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -44,24 +46,24 @@ const ProfilePhotoEditor = ({ name, photoUrl }: ProfilePhotoEditorProps) => {
         toast.error(result.message)
         return
       }
-      toast.success(formData.has("profilePhoto") ? "Profile photo updated" : "Profile photo removed")
+      toast.success(formData.has("profilePhoto") ? t.updated : t.removed)
       void queryClient.invalidateQueries({ queryKey: ["me"] })
       router.refresh() // navbar + sidebar avatars come from the server layout
     },
     onError: () => {
       setPreview(null)
-      toast.error("Couldn't update the photo. Please try again.")
+      toast.error(t.failed)
     },
   })
 
   const handleFile = (file: File | undefined) => {
     if (!file) return
     if (!ACCEPTED_TYPES.includes(file.type)) {
-      toast.error("Please choose a JPG, PNG or WebP image.")
+      toast.error(t.badType)
       return
     }
     if (file.size > MAX_BYTES) {
-      toast.error("That image is larger than 2 MB. Please choose a smaller one.")
+      toast.error(t.tooBig)
       return
     }
 
@@ -87,7 +89,7 @@ const ProfilePhotoEditor = ({ name, photoUrl }: ProfilePhotoEditorProps) => {
         onClick={() => inputRef.current?.click()}
         disabled={isPending}
         className="group relative rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait"
-        aria-label={photoUrl ? "Change profile photo" : "Upload a profile photo"}
+        aria-label={photoUrl ? t.change : t.upload}
       >
         <Avatar className="h-24 w-24 shadow-md ring-4 ring-card sm:h-32 sm:w-32">
           <AvatarImage src={shown} alt="" className="object-cover" />
@@ -112,7 +114,7 @@ const ProfilePhotoEditor = ({ name, photoUrl }: ProfilePhotoEditorProps) => {
         type="file"
         accept={ACCEPTED_TYPES.join(",")}
         className="sr-only"
-        aria-label="Profile photo file"
+        aria-label={t.file}
         onChange={(event) => {
           handleFile(event.target.files?.[0])
           event.target.value = ""
@@ -120,7 +122,7 @@ const ProfilePhotoEditor = ({ name, photoUrl }: ProfilePhotoEditorProps) => {
       />
 
       <div className="flex items-center gap-1 text-xs text-muted-foreground">
-        <span aria-live="polite">{isPending ? "Saving…" : "JPG, PNG, WebP · 2 MB"}</span>
+        <span aria-live="polite">{isPending ? t.saving : t.hint}</span>
         {photoUrl && !isPending && (
           <Button type="button" variant="ghost" size="sm" className="h-6 px-1.5 text-xs text-muted-foreground hover:text-destructive" onClick={handleRemove}>
             <Trash2 className="h-3 w-3" /> Remove

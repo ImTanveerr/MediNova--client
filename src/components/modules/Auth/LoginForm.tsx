@@ -4,7 +4,7 @@ import { loginAction } from "@/app/(commonLayout)/(authRouteGroup)/login/_action
 import { FormInput } from "@/components/shared/form/FormInput";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { isSafeRelativePath } from "@/lib/authUtils";
+import { isSafeRelativePath } from "@/lib/auth/authUtils";
 import { LogIn, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";

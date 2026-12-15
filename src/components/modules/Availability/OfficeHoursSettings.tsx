@@ -1,4 +1,6 @@
 "use client"
+import { fmt } from "@/i18n/define"
+import { useT } from "@/i18n/I18nProvider"
 
 import { updateClinicSettingsAction } from "@/app/_actions/availability.actions"
 import PageHeader from "@/components/shared/PageHeader"
@@ -18,22 +20,25 @@ import { toast } from "sonner"
 
 type FormValues = Pick<IClinicSettings, "officeStartTime" | "officeEndTime" | "slotDurationMinutes" | "bookingWindowDays">
 
-const validate = (values: FormValues): string | null => {
-  if (!values.officeStartTime || !values.officeEndTime) return "Set both opening and closing times."
-  if (toMinutes(values.officeStartTime) >= toMinutes(values.officeEndTime)) return "Closing time must be after opening time."
+type RuleTexts = { bothTimes: string; closeAfterOpen: string; perPatientRange: string; perPatientTooLong: string; windowRange: string }
+
+const validate = (values: FormValues, t: RuleTexts): string | null => {
+  if (!values.officeStartTime || !values.officeEndTime) return t.bothTimes
+  if (toMinutes(values.officeStartTime) >= toMinutes(values.officeEndTime)) return t.closeAfterOpen
   if (!Number.isInteger(values.slotDurationMinutes) || values.slotDurationMinutes < 5 || values.slotDurationMinutes > 240) {
-    return "Time per patient must be between 5 and 240 minutes."
+    return t.perPatientRange
   }
   if (values.slotDurationMinutes > toMinutes(values.officeEndTime) - toMinutes(values.officeStartTime)) {
-    return "Time per patient can't be longer than the office day."
+    return t.perPatientTooLong
   }
   if (!Number.isInteger(values.bookingWindowDays) || values.bookingWindowDays < 1 || values.bookingWindowDays > 60) {
-    return "Booking window must be between 1 and 60 days."
+    return t.windowRange
   }
   return null
 }
 
 const OfficeHoursSettings = () => {
+  const tx = useT().doc.officeHours
   const queryClient = useQueryClient()
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["clinic-settings"],
@@ -50,7 +55,7 @@ const OfficeHoursSettings = () => {
   } : null)
 
   const mutation = useMutation({ mutationFn: updateClinicSettingsAction })
-  const error = values ? validate(values) : null
+  const error = values ? validate(values, tx) : null
 
   const setField = <K extends keyof FormValues>(field: K, value: FormValues[K]) => {
     if (values) setDraft({ ...values, [field]: value })
@@ -69,16 +74,16 @@ const OfficeHoursSettings = () => {
     if (result.data.doctorsOutsideOfficeHours > 0) {
       toast.warning(result.message, { duration: 8000 })
     } else {
-      toast.success(result.message || "Office hours updated")
+      toast.success(tx.updated)
     }
   }
 
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Scheduling"
-        title="Office Hours"
-        description="Set when the clinic is open and how long each patient gets. Doctors choose their weekly sessions inside these hours; they can't change them."
+        eyebrow={tx.scheduling}
+        title={tx.officeHours}
+        description={tx.setWhenClinicOpen}
       />
 
       {isLoading && <Skeleton className="h-72 w-full max-w-2xl rounded-2xl" />}
@@ -86,9 +91,9 @@ const OfficeHoursSettings = () => {
       {isError && (
         <Alert variant="destructive" className="max-w-2xl">
           <AlertCircle className="size-4" />
-          <AlertTitle>Couldn&apos;t load office hours</AlertTitle>
+          <AlertTitle>{tx.loadFailed}</AlertTitle>
           <AlertDescription>
-            <Button variant="outline" size="sm" className="mt-2" onClick={() => void refetch()}>Try again</Button>
+            <Button variant="outline" size="sm" className="mt-2" onClick={() => void refetch()}>{tx.tryAgain}</Button>
           </AlertDescription>
         </Alert>
       )}
@@ -96,14 +101,14 @@ const OfficeHoursSettings = () => {
       {values && (
         <Card className="max-w-2xl">
           <CardHeader>
-            <CardTitle className="text-base">Clinic schedule</CardTitle>
+            <CardTitle className="text-base">{tx.clinicSchedule}</CardTitle>
             <CardDescription>
-              Currently open {formatClockRange(saved?.officeStartTime, saved?.officeEndTime)}, {saved?.slotDurationMinutes} minutes per patient.
+              {fmt(tx.currentlyOpen, { range: formatClockRange(saved?.officeStartTime, saved?.officeEndTime), n: saved?.slotDurationMinutes ?? "" })}
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="officeStartTime">Opens at</Label>
+              <Label htmlFor="officeStartTime">{tx.opens}</Label>
               <Input
                 id="officeStartTime"
                 type="time"
@@ -113,7 +118,7 @@ const OfficeHoursSettings = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="officeEndTime">Closes at</Label>
+              <Label htmlFor="officeEndTime">{tx.closes}</Label>
               <Input
                 id="officeEndTime"
                 type="time"
@@ -123,7 +128,7 @@ const OfficeHoursSettings = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="slotDurationMinutes">Minutes per patient</Label>
+              <Label htmlFor="slotDurationMinutes">{tx.minutesPerPatient}</Label>
               <Input
                 id="slotDurationMinutes"
                 type="number"
@@ -134,11 +139,11 @@ const OfficeHoursSettings = () => {
                 onChange={(event) => setField("slotDurationMinutes", event.target.valueAsNumber)}
               />
               <p className="text-xs text-muted-foreground">
-                Serial 1 is expected at the session start, serial 2 {values.slotDurationMinutes || "…"} minutes later, and so on.
+                {fmt(tx.serialHint, { n: values.slotDurationMinutes || "…" })}
               </p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="bookingWindowDays">Patients can book up to (days ahead)</Label>
+              <Label htmlFor="bookingWindowDays">{tx.bookingWindow}</Label>
               <Input
                 id="bookingWindowDays"
                 type="number"
@@ -151,19 +156,18 @@ const OfficeHoursSettings = () => {
             {error && <p className="text-sm text-destructive sm:col-span-2">{error}</p>}
             {!error && draft && (
               <p className="text-sm text-muted-foreground sm:col-span-2">
-                New hours: {formatClock(values.officeStartTime)} – {formatClock(values.officeEndTime)}. Existing bookings keep their times;
-                parts of doctors&apos; sessions outside the new hours stop being bookable until the doctor adjusts them.
+                {fmt(tx.newHours, { range: `${formatClock(values.officeStartTime)} – ${formatClock(values.officeEndTime)}` })}
               </p>
             )}
           </CardContent>
           <CardFooter className="gap-2">
             <Button type="button" onClick={() => void handleSave()} disabled={!draft || Boolean(error) || mutation.isPending}>
               <Save className="size-4" />
-              {mutation.isPending ? "Saving..." : "Save office hours"}
+              {mutation.isPending ? tx.saving : tx.saveOfficeHours}
             </Button>
             {draft && (
               <Button type="button" variant="outline" onClick={() => setDraft(null)} disabled={mutation.isPending}>
-                Discard
+                {tx.discard}
               </Button>
             )}
           </CardFooter>

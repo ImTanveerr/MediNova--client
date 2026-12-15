@@ -57,6 +57,11 @@ export interface IAppointment {
   completedAt?: string | null
   /** The doctor called this serial and the patient wasn't there (visit stays SCHEDULED). */
   noShowAt?: string | null
+  /** How many times the patient moved this visit to another session. */
+  rescheduleCount?: number
+  /** Set when the visit is for a family member of the account holder. */
+  familyMemberId?: string | null
+  familyMember?: { id: string; name: string; relation: FamilyRelation } | null
   doctor?: IAppointmentDoctor | null
   patient?: IAppointmentPatient | null
   payment?: IAppointmentPayment | null
@@ -68,7 +73,34 @@ export interface IBookAppointmentPayload {
   date: string
   /** Session start "HH:mm", as listed in the doctor's upcoming sessions. */
   startTime: string
+  /** Book for someone on the family list instead of the account holder. */
+  familyMemberId?: string | null
 }
+
+export type FamilyRelation = "CHILD" | "PARENT" | "SPOUSE" | "SIBLING" | "OTHER"
+export type Gender = "MALE" | "FEMALE" | "OTHER"
+
+export interface IFamilyMember {
+  id: string
+  name: string
+  relation: FamilyRelation
+  /** UTC-midnight date of birth, or null. */
+  dateOfBirth: string | null
+  gender: Gender | null
+  createdAt: string
+  visitCount?: number
+}
+
+export interface IFamilyMemberPayload {
+  name: string
+  relation: FamilyRelation
+  dateOfBirth?: string | null
+  gender?: Gender | null
+}
+
+/** Visits can be moved this many times, up to this many minutes before the expected time (same rules as the API). */
+export const MAX_RESCHEDULES = 2
+export const RESCHEDULE_CUTOFF_MINUTES = 60
 
 export interface IBookAppointmentResult {
   appointment: IAppointment

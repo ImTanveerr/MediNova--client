@@ -1,6 +1,6 @@
 "use server"
 
-import { httpClient } from "@/lib/axios/httpClient"
+import { httpClient } from "@/lib/http/httpClient"
 import { type INotificationPage } from "@/types/notification.types"
 
 /** Newest first. Pass the previous page's nextCursor to load older ones. */

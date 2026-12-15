@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n/I18nProvider";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,11 +16,12 @@ interface DataTableSearchProps {
 
 const DataTableSearch = ({
   initialValue = "",
-  placeholder = "Search...",
+  placeholder,
   debounceMs = 700,
   isLoading,
   onDebouncedChange,
 }: DataTableSearchProps) => {
+  const tt = useT().dash.table;
   const [value, setValue] = useState(initialValue);
   const skipNextDebounceRef = useRef(false);
 
@@ -48,8 +50,8 @@ const DataTableSearch = ({
       <Input
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder || "Search"}
+        placeholder={placeholder || tt.search}
+        aria-label={placeholder || tt.search}
         className="h-9 pr-9 pl-9"
         disabled={isLoading}
       />
@@ -61,7 +63,7 @@ const DataTableSearch = ({
           size="icon-xs"
           className="absolute top-1/2 right-1 -translate-y-1/2"
           onClick={handleClear}
-          aria-label="Clear search"
+          aria-label={tt.clearSearch}
           disabled={isLoading}
         >
           <X className="h-3.5 w-3.5" />

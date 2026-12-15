@@ -1,5 +1,6 @@
 "use client"
 
+import { ui } from "@/lib/theme"
 import { Button } from "@/components/ui/button"
 import { formatCurrency } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -18,12 +19,13 @@ const HealthPlanCard = ({ plan, viewer, featured }: { plan: IHealthPlan; viewer:
   const c = useT().plans.card
   const saving = plan.testsValue - plan.price
   return (
-    <article className={cn("flex flex-col rounded-3xl border bg-card p-6 shadow-sm", featured && "border-primary ring-1 ring-primary")}>
-      <div className="flex items-start justify-between gap-3">
+    <article className={cn(ui.hoverCard, "flex flex-col p-6", featured && "ring-2 ring-primary")}>
+      <span className={ui.cornerBlob} aria-hidden="true" />
+      <div className="relative flex items-start justify-between gap-3">
         <h2 className="text-xl font-bold">{plan.name}</h2>
         {featured && <span className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">{c.popular}</span>}
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">{plan.summary}</p>
+      <p className="relative mt-1 text-sm text-muted-foreground">{plan.summary}</p>
       {plan.audience && <p className="mt-2 text-xs font-medium text-primary">{fmt(c.forWho, { who: plan.audience })}</p>}
 
       <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">

@@ -1,9 +1,9 @@
 "use server";
 
-import { runAction } from "@/lib/actionUtils";
-import { httpClient } from "@/lib/axios/httpClient";
-import { sendMultipart } from "@/lib/multipartRequest";
-import { setTokenInCookies } from "@/lib/tokenUtils";
+import { runAction } from "@/lib/http/actionUtils";
+import { httpClient } from "@/lib/http/httpClient";
+import { sendMultipart } from "@/lib/http/multipartRequest";
+import { setTokenInCookies } from "@/lib/auth/tokenUtils";
 import { type IChangePasswordPayload, type IMe } from "@/types/profile.types";
 
 /** Full profile of the logged-in user (patient/doctor/admin relation included). */

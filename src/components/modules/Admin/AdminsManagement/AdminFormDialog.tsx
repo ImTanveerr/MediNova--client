@@ -1,4 +1,5 @@
 "use client"
+import { useT } from "@/i18n/I18nProvider"
 
 import { FormInput, zodFieldErrors } from "@/components/shared/form/FormInput"
 import { Button } from "@/components/ui/button"
@@ -51,6 +52,7 @@ interface AdminFormDialogProps {
 const emptyValues = { name: "", email: "", password: "", contactNumber: "", role: "ADMIN" as "ADMIN" | "SUPER_ADMIN" }
 
 const AdminFormDialog = ({ open, onOpenChange, admin, canCreateSuperAdmin = false }: AdminFormDialogProps) => {
+  const tx = useT().mgmt.adminForm
   const isEdit = !!admin
   const queryClient = useQueryClient()
   const [values, setValues] = useState(emptyValues)
@@ -110,11 +112,11 @@ const AdminFormDialog = ({ open, onOpenChange, admin, canCreateSuperAdmin = fals
     }
 
     if (isEdit) {
-      toast.success("Admin updated")
+      toast.success(tx.adminUpdated)
     } else if ((result.data as { welcomeEmailSent?: boolean } | undefined)?.welcomeEmailSent === false) {
-      toast.warning("Admin created, but the welcome email couldn't be sent. Share the temporary password with them directly.")
+      toast.warning(tx.adminCreatedButWelcome)
     } else {
-      toast.success("Admin created. Their sign-in details were emailed to them.")
+      toast.success(tx.adminCreatedTheirSign)
     }
     onOpenChange(false)
     void queryClient.invalidateQueries({ queryKey: ["admins"] })
@@ -128,27 +130,27 @@ const AdminFormDialog = ({ open, onOpenChange, admin, canCreateSuperAdmin = fals
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <DialogHeader>
-            <DialogTitle>{isEdit ? "Edit admin" : "Create admin"}</DialogTitle>
+            <DialogTitle>{isEdit ? tx.editAdmin : tx.createAdmin}</DialogTitle>
             <DialogDescription>
               {isEdit
-                ? "Update this admin's name and contact number. Only super admins can do this."
-                : "The new admin signs in with this email and temporary password."}
+                ? tx.updateAdminSName
+                : tx.newAdminSignsEmail}
             </DialogDescription>
           </DialogHeader>
 
-          <FormInput id="admin-name" label="Full name" value={values.name} onChange={set("name")} error={errors.name} autoComplete="off" />
+          <FormInput id="admin-name" label={tx.fullName} value={values.name} onChange={set("name")} error={errors.name} autoComplete="off" />
 
           {!isEdit && (
             <>
-              <FormInput id="admin-email" label="Email" type="email" value={values.email} onChange={set("email")} error={errors.email} autoComplete="off" />
+              <FormInput id="admin-email" label={tx.email} type="email" value={values.email} onChange={set("email")} error={errors.email} autoComplete="off" />
               <FormInput
                 id="admin-password"
-                label="Temporary password"
+                label={tx.temporaryPassword}
                 type="password"
                 value={values.password}
                 onChange={set("password")}
                 error={errors.password}
-                hint="6-20 characters"
+                hint={tx.t620Characters}
                 autoComplete="new-password"
               />
             </>
@@ -156,17 +158,17 @@ const AdminFormDialog = ({ open, onOpenChange, admin, canCreateSuperAdmin = fals
 
           <FormInput
             id="admin-contact"
-            label="Contact number (optional)"
+            label={tx.contactNumberOptional}
             value={values.contactNumber}
             onChange={set("contactNumber")}
             error={errors.contactNumber}
-            placeholder="01XXXXXXXXX"
+            placeholder={tx.t01xxxxxxxxx}
           />
 
           {/* Only a super admin may create another super admin (the API enforces this too). */}
           {!isEdit && canCreateSuperAdmin && (
             <div className="space-y-1.5">
-              <Label htmlFor="admin-role">Role</Label>
+              <Label htmlFor="admin-role">{tx.role}</Label>
               <Select
                 value={values.role}
                 onValueChange={(role) => setValues((prev) => ({ ...prev, role: role as "ADMIN" | "SUPER_ADMIN" }))}
@@ -175,8 +177,8 @@ const AdminFormDialog = ({ open, onOpenChange, admin, canCreateSuperAdmin = fals
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ADMIN">Admin</SelectItem>
-                  <SelectItem value="SUPER_ADMIN">Super admin</SelectItem>
+                  <SelectItem value="ADMIN">{tx.admin}</SelectItem>
+                  <SelectItem value="SUPER_ADMIN">{tx.superAdmin}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -184,11 +186,11 @@ const AdminFormDialog = ({ open, onOpenChange, admin, canCreateSuperAdmin = fals
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-              Cancel
+              {tx.cancel}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isEdit ? "Save changes" : "Create admin"}
+              {isEdit ? tx.saveChanges : tx.createAdmin}
             </Button>
           </DialogFooter>
         </form>

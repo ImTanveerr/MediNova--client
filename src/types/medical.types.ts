@@ -1,3 +1,4 @@
+import { type ILabResult } from "./diagnostic.types";
 // Prescriptions and reviews, as returned by the backend's /prescriptions and /reviews endpoints.
 
 interface IPersonSummary {
@@ -47,6 +48,9 @@ export interface IPrescriptionTest {
   status?: "ORDERED" | "SAMPLE_COLLECTED" | "REPORT_READY";
   reportUrl?: string | null;
   reportReadyAt?: string | null;
+  /** Values entered by the lab (flags are worked out when shown). */
+  results?: ILabResult[] | null;
+  resultsEnteredAt?: string | null;
 }
 
 /** What the doctor sends: a catalog test and an optional note. */
@@ -100,6 +104,21 @@ export interface IReview {
   patient?: IPersonSummary | null;
   doctor?: (IPersonSummary & { designation?: string }) | null;
   appointment?: IAppointmentSummary | null;
+  /** The doctor's public reply. */
+  doctorReply?: string | null;
+  repliedAt?: string | Date | null;
+}
+
+/** A doctor's rating breakdown (same for the public profile and the doctor's own page). */
+export interface IRatingSummary {
+  count: number;
+  average: number;
+  /** Reviews with 1★ … 5★ (index 0 = 1★). */
+  distribution: [number, number, number, number, number];
+  /** Share of reviews the doctor answered, 0–100. */
+  replyRate: number;
+  /** Last 12 months, oldest first ("YYYY-MM"); average is null for months without reviews. */
+  monthly: { month: string; count: number; average: number | null }[];
 }
 
 export interface ICreateReviewPayload {

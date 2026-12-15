@@ -1,52 +1,47 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { useHydrated } from "@/hooks/useHydrated"
 import { useT } from "@/i18n/I18nProvider"
-import { Monitor, Moon, Sun } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
 
-const OPTIONS = [
-  { value: "light", icon: Sun },
-  { value: "dark", icon: Moon },
-  { value: "system", icon: Monitor },
-] as const
-
-/** Light / dark / system switch, in the public and dashboard navbars. */
+/**
+ * One-tap light/dark switch (public and dashboard navbars). Shows a sun in light mode and a moon
+ * in dark mode; tapping flips to the other. Until the first tap the site follows the device.
+ */
 const ThemeToggle = () => {
-  const t = useT()
-  const { theme, setTheme, resolvedTheme } = useTheme()
-  // The stored theme is only known in the browser: render a neutral icon until hydrated.
+  const t = useT().shell.theme
+  const { resolvedTheme, setTheme } = useTheme()
+  // The theme is only known in the browser: render the light state until hydrated.
   const hydrated = useHydrated()
-  const Icon = !hydrated ? Sun : resolvedTheme === "dark" ? Moon : Sun
+  const isDark = hydrated && resolvedTheme === "dark"
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={t.shell.theme.change}>
-          <Icon className="h-5 w-5" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-40">
-        <DropdownMenuLabel>{t.shell.theme.title}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={hydrated ? theme : undefined} onValueChange={setTheme}>
-          {OPTIONS.map(({ value, icon: OptionIcon }) => (
-            <DropdownMenuRadioItem key={value} value={value}>
-              <OptionIcon className="h-4 w-4" aria-hidden="true" />
-              {t.shell.theme[value]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      aria-label={isDark ? t.toLight : t.toDark}
+      title={isDark ? t.toLight : t.toDark}
+      className="relative overflow-hidden"
+    >
+      <Sun
+        className={cn(
+          "absolute h-5 w-5 transition-all duration-500 motion-reduce:transition-none",
+          isDark ? "-rotate-90 scale-0 opacity-0" : "rotate-0 scale-100 opacity-100",
+        )}
+        aria-hidden="true"
+      />
+      <Moon
+        className={cn(
+          "absolute h-5 w-5 transition-all duration-500 motion-reduce:transition-none",
+          isDark ? "rotate-0 scale-100 opacity-100" : "rotate-90 scale-0 opacity-0",
+        )}
+        aria-hidden="true"
+      />
+    </Button>
   )
 }
 

@@ -7,9 +7,16 @@ import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 import { fmt } from "@/i18n/define"
 import { type Dictionary } from "@/i18n/dictionaries"
-import { useT } from "@/i18n/I18nProvider"
+import { useLocale, useT } from "@/i18n/I18nProvider"
+import { localizeError } from "@/i18n/errors"
 import { Check, Eye, EyeOff, X } from "lucide-react"
 import { useState } from "react"
+
+/** A field error in the visitor's language. */
+const ErrorText = ({ id, error, className }: { id?: string; error: string; className?: string }) => {
+  const locale = useLocale()
+  return <p id={id} role="alert" className={cn("text-sm text-destructive", className)}>{localizeError(error, locale)}</p>
+}
 
 interface PasswordFieldProps {
   id: string
@@ -51,7 +58,7 @@ export const PasswordField = ({ id, label, value, onChange, error, autoComplete,
           {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </Button>
       </div>
-      {error && <p id={`${id}-error`} role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <ErrorText id={`${id}-error`} error={error} />}
     </div>
   )
 }
@@ -107,7 +114,7 @@ export const OtpField = ({ value, onChange, error }: OtpFieldProps) => {
         </InputOTPGroup>
       </InputOTP>
     </div>
-    {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
+    {error && <ErrorText error={error} className="text-center" />}
   </div>
 )
 }

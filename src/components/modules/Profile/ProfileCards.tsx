@@ -1,5 +1,6 @@
 "use client"
 
+import { type StaffRole } from "@/lib/auth/authUtils"
 import { fmt } from "@/i18n/define"
 import { useT } from "@/i18n/I18nProvider"
 import { ChamberHours } from "@/components/shared/ChamberHours"
@@ -315,9 +316,18 @@ export const NextPatientCard = ({ appointment }: { appointment?: IProfileAppoint
 // ---------------------------------------------------------------- admin
 
 
-export const AdminAccessCard = ({ role }: { role: "SUPER_ADMIN" | "ADMIN" }) => {
+/** What each role with an admin profile (admins and hospital staff) can and can't do. */
+export const AdminAccessCard = ({ role }: { role: "SUPER_ADMIN" | "ADMIN" | StaffRole }) => {
   const p = useT().profile
-  const access = role === "SUPER_ADMIN" ? { can: p.access.superCan, cannot: p.access.superCannot } : { can: p.access.adminCan, cannot: p.access.adminCannot }
+  const a = p.access
+  const access = {
+    SUPER_ADMIN: { can: a.superCan, cannot: a.superCannot },
+    ADMIN: { can: a.adminCan, cannot: a.adminCannot },
+    RECEPTIONIST: { can: a.receptionistCan, cannot: a.staffCannot },
+    NURSE: { can: a.nurseCan, cannot: a.staffCannot },
+    LAB_TECHNICIAN: { can: a.labCan, cannot: a.staffCannot },
+    PHARMACIST: { can: a.pharmacistCan, cannot: a.staffCannot },
+  }[role]
   return (
     <Card className="gap-4">
       <CardHeader>

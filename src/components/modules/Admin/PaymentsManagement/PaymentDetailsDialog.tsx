@@ -1,5 +1,6 @@
 "use client"
 import { fmt } from "@/i18n/define"
+import { useIsAdmin } from "@/providers/ViewerRoleProvider"
 import { useT } from "@/i18n/I18nProvider"
 
 import ConfirmActionDialog from "@/components/shared/ConfirmActionDialog"
@@ -38,6 +39,7 @@ const Field = ({ label, value, mono }: { label: string; value?: React.ReactNode;
 /** One payment in full, with the actions an admin can take on it. */
 const PaymentDetailsDialog = ({ open, onOpenChange, paymentId, onRefund, onRecordCash }: PaymentDetailsDialogProps) => {
   const tx = useT().mgmt.paymentView
+  const isAdmin = useIsAdmin()
   const queryClient = useQueryClient()
   const [confirmResend, setConfirmResend] = useState(false)
 
@@ -115,9 +117,11 @@ const PaymentDetailsDialog = ({ open, onOpenChange, paymentId, onRefund, onRecor
                   <div className="flex flex-wrap gap-2">
                     {payment.status === "PAID" && (
                       <>
-                        <Button size="sm" variant="destructive" onClick={() => onRefund(payment)}>
-                          <Undo2 className="size-4" /> Refund
-                        </Button>
+                        {isAdmin && (
+                          <Button size="sm" variant="destructive" onClick={() => onRefund(payment)}>
+                            <Undo2 className="size-4" /> Refund
+                          </Button>
+                        )}
                         <Button size="sm" variant="outline" asChild>
                           <a href={`/api/invoices/${appointment.id}`} target="_blank" rel="noopener noreferrer">
                             <FileText className="size-4" /> View invoice

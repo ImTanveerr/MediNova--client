@@ -1,5 +1,6 @@
 "use client"
 import { fmt } from "@/i18n/define"
+import { useIsAdmin } from "@/providers/ViewerRoleProvider"
 import { useT } from "@/i18n/I18nProvider"
 
 import ConfirmActionDialog from "@/components/shared/ConfirmActionDialog"
@@ -74,6 +75,8 @@ const PatientsTable = ({ initialQueryString }: { initialQueryString: string }) =
   const filterConfigs = useMemo(() => buildFilterConfigs(tx), [tx])
   const searchParams = useSearchParams()
   const [statusTarget, setStatusTarget] = useState<IAdminPatient | null>(null)
+  // The front desk and nurses look patients up; only admins edit, block or delete them.
+  const isAdmin = useIsAdmin()
 
   const {
     viewingItem,
@@ -86,7 +89,7 @@ const PatientsTable = ({ initialQueryString }: { initialQueryString: string }) =
     onEditOpenChange,
     onDeleteOpenChange,
     tableActions,
-  } = useRowActionModalState<IAdminPatient>()
+  } = useRowActionModalState<IAdminPatient>({ enableEdit: isAdmin, enableDelete: isAdmin })
 
   const {
     queryStringFromUrl,
@@ -186,6 +189,7 @@ const PatientsTable = ({ initialQueryString }: { initialQueryString: string }) =
         enableSorting: false,
         cell: ({ row }) => {
           const blocked = row.original.user?.status === "BLOCKED"
+          if (!isAdmin) return <span className="text-sm text-muted-foreground">{blocked ? tx.unblock : "—"}</span>
           return (
             <Button size="sm" variant={blocked ? "outline" : "ghost"} onClick={() => setStatusTarget(row.original)}>
               {blocked ? tx.unblock : tx.block}
@@ -194,7 +198,7 @@ const PatientsTable = ({ initialQueryString }: { initialQueryString: string }) =
         },
       },
     ],
-    [tx],
+    [tx, isAdmin],
   )
 
   const statusTargetBlocked = statusTarget?.user?.status === "BLOCKED"

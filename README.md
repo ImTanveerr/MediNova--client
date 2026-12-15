@@ -44,8 +44,12 @@ The project is split into two apps that run side by side:
 - Family members: add children, parents or others (up to 10) under one account, then pick who each visit is for. Their prescriptions show and print with their own name, age and details.
 - Reschedule: move an upcoming visit to another of the doctor's sessions instead of cancelling, up to 2 times and until 1 hour before the expected time. A visit marked as missed can't be moved.
 - Lab results: when the lab enters a test's values, the patient sees each one next to its normal range, with values outside the range flagged.
+- Waitlist: when a session is full, "Join the waitlist" in the booking dialog. If a serial frees up, the first person waiting is booked automatically (pay later) and told. See and leave waitlists under **Waitlist**.
+- Doctor away: if the doctor takes leave on a booked day, the visit card says so and offers a free move to another session.
+- Follow-ups: the follow-up dates doctors set appear on My appointments with a "Book follow-up" link, plus a reminder two days before.
+- Hospital stays: current and past admissions, with the discharge summary PDF.
 - Medicine: search the pharmacy price list, add to a cart, and order for cash on delivery. Prescription-only medicines need one of the patient's prescriptions attached. Orders can be tracked and cancelled until they're sent out.
-- Language: an English / বাংলা switch in the top bar (saved in a `NEXT_LOCALE` cookie). Every page is translated: the public site, sign-in pages, and the patient, doctor and admin dashboards. Still in English: form error messages, messages that come from the backend, emails and PDFs, and data typed into the database (names, test names). Texts live in `src/i18n/messages/`, one file per area with English and Bangla side by side; TypeScript fails the build if a Bangla text is missing.
+- Language: an English / বাংলা switch in the top bar (saved in a `NEXT_LOCALE` cookie). Every page is translated: the public site, sign-in pages, and the patient, doctor and admin dashboards. Form error messages and messages from the backend are translated in one place (`src/i18n/errors.ts`); anything it doesn't know yet is shown in English. When a signed-in person switches language, it's saved on their account so their emails, texts and alerts follow. Still in English: PDFs and data typed into the database (names, test names). Texts live in `src/i18n/messages/`, one file per area with English and Bangla side by side; TypeScript fails the build if a Bangla text is missing.
 
 **Doctors**
 - Weekly schedule editor (sessions inside the clinic's office hours).
@@ -54,6 +58,8 @@ The project is split into two apps that run side by side:
 - Waiting-room screen (`/queue/<doctorId>`, opened from Patient Queue): a full-screen, live "now serving / next in line" board for a TV or tablet. Public, shows serial numbers only.
 - No-shows: on Patient Queue the doctor can mark a called patient "Not here". They're skipped (shown as "missed" on the waiting-room screen) and can still be started if they arrive. Real start and finish times are recorded, and when a session runs late, patients see a corrected estimate.
 - Reviews: a rating breakdown (how many 5★, 4★, …) and a public reply to each review, shown on the doctor's profile.
+- Leave & Days Off: block whole days; booked patients are told and can move for free.
+- My Inpatients: patients admitted under the doctor; the doctor in charge writes the discharge notes and discharges them.
 - Browser alerts: "Alerts on this device" in the notification bell sends notifications as browser push, even with the tab closed. The site can be installed as an app (on iPhone, add it to the Home Screen to get alerts). Logging out turns alerts off on that device. Needs the backend's VAPID keys.
 
 **Admins / super admin**
@@ -66,6 +72,9 @@ The project is split into two apps that run side by side:
 - Lab: enter test results value by value (with units and normal ranges) as well as uploading the report file.
 - NGO Requests: partnership and sponsored-care requests sent from the public NGOs page, with a status and an internal note.
 - Medicines and Medicine Orders: keep the price list (hide or delete items), then confirm, send out and mark orders delivered, or cancel with a reason. Patients are notified at every step.
+- Staff accounts: from Admins management, create receptionist, nurse, lab technician and pharmacist accounts. Staff use the admin dashboard but only see their own pages (`STAFF_PAGES` in `src/lib/auth/authUtils.ts`); buttons only admins may use, such as refunds and deleting patients, are hidden from them (the API refuses them too).
+- Wards: Bed Board (live beds per ward; admins add wards and beds), Admissions (admit, move bed, discharge), Waitlist and Doctor Leave.
+- Audit log (super admin only): who did what, and when, for refunds, cash, prescriptions, account changes, admissions and more.
 
 ---
 
@@ -264,6 +273,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 | `npx prisma migrate deploy` | Apply pending migrations. |
 | `pnpm migrate` | Create a new migration after editing `prisma/schema/*.prisma` (development only). |
 | `pnpm test` | Unit tests (Vitest): serial numbers, expected times, clinic time, rescheduling rules, visit status changes, refunds. |
+| `pnpm test:integration` | Integration tests on a throwaway PostgreSQL the run starts and deletes itself: bookings, waitlist, beds and payments when two things happen at once. Never touches your database. |
 | `pnpm typecheck` | Type-check without building. |
 | `pnpm generate` | Regenerate the Prisma client (after schema changes). |
 | `pnpm keys:access` | Create a new key pair for login tokens (prints the backend and frontend `.env` lines). |
@@ -279,10 +289,26 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 | `pnpm build` / `pnpm start` | Production build and server (uses Bun). Stop `pnpm dev` before building. |
 | `pnpm lint` | ESLint. |
 | `pnpm typecheck` | Type-check. |
-| `pnpm test` | Unit tests (Vitest), including a check that every English text has a Bangla version. |
-| `pnpm test:e2e` | Browser tests (Playwright) of the public site on desktop and phone. Needs both dev servers running. |
+| `pnpm test` | Unit tests (Vitest), including a check that every English text has a Bangla version, and that the form rules match the API's (`contracts/validation-rules.json`, an identical copy of the backend's). |
+| `pnpm test:e2e` | Browser tests (Playwright): the public site on desktop and phone, and the signed-in pages for each role (see below). Every page also gets the axe accessibility check (WCAG 2.1 A and AA). Needs both dev servers running. |
 
-**CI:** each repo has `.github/workflows/ci.yml`. On every push and pull request it installs, type-checks, lints, runs the unit tests and builds.
+**Signed-in browser tests.** `e2e/signed-in.spec.ts` signs in as each role and opens its pages, and checks that each role is kept out of pages it shouldn't see. It only opens pages; it never books, pays or changes anything. It needs test accounts on your local setup, which you create through the app (sign up, or Admins management for staff). Put them in `.env.e2e` in this folder (git ignores it):
+
+```env
+E2E_PATIENT_EMAIL=...
+E2E_PATIENT_PASSWORD=...
+E2E_DOCTOR_EMAIL=...
+E2E_DOCTOR_PASSWORD=...
+# also ADMIN, SUPER_ADMIN, RECEPTIONIST, NURSE, LAB_TECHNICIAN, PHARMACIST
+```
+
+A role without an account is skipped. Use throwaway local accounts only; five wrong passwords lock an account for 15 minutes.
+
+**CI:** each repo has `.github/workflows/ci.yml`. On every push and pull request it installs, type-checks, lints, runs the unit tests (and, in the backend, the integration tests) and builds. Each repo also has `.github/dependabot.yml`: once pushed, GitHub opens a pull request when a package or GitHub Action needs an update (security fixes right away, other updates grouped weekly). Nothing merges by itself.
+
+**If a page crashes:** the visitor sees a short message with "Try again" and a reference code that matches the server log, never error details. Inside a dashboard the sidebar and navbar keep working, with a link back to that dashboard's home. On public pages the navbar and footer stay. If the whole site layout fails, `src/app/global-error.tsx` shows a plain page in both languages.
+
+**Double clicks:** booking, paying, recording cash, ordering medicine and requesting a health plan send a one-time key (`useSubmissionKey`), so the API does each once even if the button is pressed twice or the request is retried. The buttons are also disabled while a request runs.
 
 A Postman collection for the API is included in the backend folder.
 
@@ -322,7 +348,7 @@ src/
 │   └── …                        theme.ts (shared styles), brand.ts, navItems.ts, formatting, clinic time
 ├── i18n/                        English / Bangla texts (messages/) and the language switch
 ├── styles/theme.css             Every colour, light and dark (the only place to change colours)
-├── validations/                 Zod schemas for forms
+├── validations/                 Zod schemas and limits for forms (checked against contracts/validation-rules.json)
 ├── hooks/  providers/  types/
 └── proxy.ts                     Route protection and role-based redirects
 ```
@@ -360,13 +386,16 @@ docs/                            Postman collection and the original task brief
 
 ## Background jobs
 
-The backend runs these automatically while it's up (`src/app.ts`):
+The backend runs these automatically while it's up (`src/app/jobs/`):
 
 | Schedule | Job |
 | --- | --- |
 | Every 25 minutes | Cancel unpaid bookings that ran out of time and free their serials. |
 | Every 5 minutes | Send due reminders ("visit today", "your turn is near", doctors' "session starts soon"). With `SMS_PROVIDER` set in the backend, patients also get them by text. |
 | Daily at 03:30 | Delete read notifications older than 90 days. |
+| Every 15 minutes | Close waitlist entries whose session has started. |
+| Daily at 09:00 | Follow-up reminders, two days before the follow-up date. |
+| Daily at 03:45 | Delete double-click protection keys older than a day. |
 
 All times are handled in clinic time (Asia/Dhaka).
 

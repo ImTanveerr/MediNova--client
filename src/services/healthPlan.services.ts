@@ -2,6 +2,7 @@
 
 import { runAction } from "@/lib/http/actionUtils"
 import { httpClient } from "@/lib/http/httpClient"
+import { withSubmissionKey } from "@/lib/http/idempotency"
 import { type IHealthPlan, type IHealthPlanPayload, type IHealthPlanRequest, type PlanRequestStatus } from "@/types/healthPlan.types"
 
 const id = (value: string) => encodeURIComponent(value)
@@ -29,8 +30,8 @@ export const updateHealthPlanAction = async (planId: string, payload: Partial<IH
 export const deleteHealthPlanAction = async (planId: string) =>
   runAction(() => httpClient.delete<null>(`/health-plans/${id(planId)}`), "Couldn't delete the plan")
 
-export const requestHealthPlanAction = async (planId: string, payload: { phone: string; preferredDate?: string | null; note?: string | null }) =>
-  runAction(() => httpClient.post<IHealthPlanRequest>(`/health-plans/${id(planId)}/request`, payload), "Couldn't send the request")
+export const requestHealthPlanAction = async (planId: string, payload: { phone: string; preferredDate?: string | null; note?: string | null }, key?: string) =>
+  runAction(() => httpClient.post<IHealthPlanRequest>(`/health-plans/${id(planId)}/request`, payload, withSubmissionKey(key)), "Couldn't send the request")
 
 export const getMyHealthPlanRequests = async () => httpClient.get<IHealthPlanRequest[]>("/health-plans/my-requests")
 

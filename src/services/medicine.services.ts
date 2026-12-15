@@ -2,6 +2,7 @@
 
 import { runAction } from "@/lib/http/actionUtils"
 import { httpClient } from "@/lib/http/httpClient"
+import { withSubmissionKey } from "@/lib/http/idempotency"
 import {
   type ICreateMedicineOrderPayload,
   type IMedicine,
@@ -42,8 +43,8 @@ export const updateMedicineAction = async (medicineId: string, payload: Partial<
 export const deleteMedicineAction = async (medicineId: string) =>
   runAction(() => httpClient.delete<null>(`/medicines/${id(medicineId)}`), "Couldn't delete the medicine")
 
-export const placeMedicineOrderAction = async (payload: ICreateMedicineOrderPayload) =>
-  runAction(() => httpClient.post<IMedicineOrder>("/medicines/orders", payload), "Couldn't place the order")
+export const placeMedicineOrderAction = async (payload: ICreateMedicineOrderPayload, key?: string) =>
+  runAction(() => httpClient.post<IMedicineOrder>("/medicines/orders", payload, withSubmissionKey(key)), "Couldn't place the order")
 
 export const getMyMedicineOrders = async () => httpClient.get<IMedicineOrder[]>("/medicines/my-orders")
 

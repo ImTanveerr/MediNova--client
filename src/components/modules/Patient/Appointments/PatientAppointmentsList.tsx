@@ -23,6 +23,8 @@ import { toast } from "sonner"
 import { fmt } from "@/i18n/define"
 import { useT } from "@/i18n/I18nProvider"
 import RescheduleDialog, { rescheduleBlock } from "./RescheduleDialog"
+import { useSubmissionKey } from "@/hooks/useSubmissionKey"
+import { keyFor } from "@/lib/http/idempotency"
 
 interface PatientAppointmentsListProps {
   appointments: IAppointment[]
@@ -163,7 +165,11 @@ const PatientAppointmentsList = ({ appointments, feedbackType, feedbackMessage }
   const [moving, setMoving] = useState<IAppointment | null>(null)
   const a = useT().patient.appointments
 
-  const initiatePaymentMutation = useMutation({ mutationFn: initiateAppointmentPaymentAction })
+  // Double-click protection: one key per payment attempt and appointment.
+  const submission = useSubmissionKey()
+  const initiatePaymentMutation = useMutation({
+    mutationFn: (appointmentId: string) => initiateAppointmentPaymentAction(appointmentId, keyFor(submission.key, appointmentId)),
+  })
 
   const { upcoming, past } = useMemo(() => {
     // Before hydration (now = 0) everything counts as upcoming; it settles on the client.
@@ -179,6 +185,8 @@ const PatientAppointmentsList = ({ appointments, feedbackType, feedbackMessage }
 
   const handlePayNow = async (appointmentId: string) => {
     const result = await initiatePaymentMutation.mutateAsync(appointmentId)
+    // A new Stripe link next time (e.g. after coming back from a cancelled checkout).
+    submission.renew()
     if (!result.success) {
       toast.error(result.message || a.payFailed)
       return

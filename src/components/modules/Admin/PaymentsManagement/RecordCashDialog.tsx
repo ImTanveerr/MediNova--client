@@ -13,13 +13,16 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { toast } from "sonner"
 import { PAYMENT_QUERY_KEYS } from "./paymentLabels"
+import { useSubmissionKey } from "@/hooks/useSubmissionKey"
 
 const CashForm = ({ payment, onDone }: { payment: IAdminPayment; onDone: () => void }) => {
   const tx = useT().mgmt.cash
   const queryClient = useQueryClient()
   const [note, setNote] = useState("")
+  // Double-click protection: the cash is recorded once, however often "Confirm" is pressed.
+  const submission = useSubmissionKey()
   const { mutateAsync, isPending } = useMutation({
-    mutationFn: () => recordCashPaymentAction(payment.id, note.trim() || undefined),
+    mutationFn: () => recordCashPaymentAction(payment.id, note.trim() || undefined, submission.key),
   })
 
   const submit = async () => {
@@ -30,6 +33,7 @@ const CashForm = ({ payment, onDone }: { payment: IAdminPayment; onDone: () => v
       toast.error(result.message, { duration: 8000 })
       return
     }
+    submission.renew()
     toast.success(result.message)
     onDone()
   }

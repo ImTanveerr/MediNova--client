@@ -2,6 +2,7 @@
 
 import { runAction } from "@/lib/http/actionUtils"
 import { httpClient } from "@/lib/http/httpClient"
+import { withSubmissionKey } from "@/lib/http/idempotency"
 import { sendMultipart } from "@/lib/http/multipartRequest"
 import {
   type IDiagnosticOrder,
@@ -36,9 +37,9 @@ export const getDiagnosticOrders = async (queryString = "") =>
 export const getMyDiagnosticTests = async () => httpClient.get<IDiagnosticOrder[]>("/diagnostics/my-tests")
 
 /** Patient: a Stripe Checkout link for one prescription's tests. */
-export const payForTestsAction = async (prescriptionId: string) =>
+export const payForTestsAction = async (prescriptionId: string, key?: string) =>
   runAction(
-    () => httpClient.post<{ paymentUrl: string | null }>(`/diagnostics/my-tests/${encodeURIComponent(prescriptionId)}/checkout`, {}),
+    () => httpClient.post<{ paymentUrl: string | null }>(`/diagnostics/my-tests/${encodeURIComponent(prescriptionId)}/checkout`, {}, withSubmissionKey(key)),
     "Couldn't start the payment",
   )
 
@@ -66,8 +67,8 @@ export const getPublicDiagnosticCatalog = async (): Promise<IPublicDiagnosticTes
 }
 
 /** Admin: the patient paid at the counter. Emails the invoice. */
-export const recordTestCashPaymentAction = async (prescriptionId: string, note?: string) =>
-  runAction(() => httpClient.post<{ emailed: boolean }>(orderPath(prescriptionId, "record-cash"), { note }), "Couldn't record the payment")
+export const recordTestCashPaymentAction = async (prescriptionId: string, note?: string, key?: string) =>
+  runAction(() => httpClient.post<{ emailed: boolean }>(orderPath(prescriptionId, "record-cash"), { note }, withSubmissionKey(key)), "Couldn't record the payment")
 
 /** Admin: full refund (card back through Stripe; cash handed back at the counter). */
 export const refundTestPaymentAction = async (prescriptionId: string, reason: string) =>

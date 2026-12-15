@@ -1,6 +1,10 @@
+"use client";
+
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { localizeError } from "@/i18n/errors";
+import { useLocale } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 interface BaseProps {
@@ -10,6 +14,16 @@ interface BaseProps {
   hint?: string;
   className?: string;
 }
+
+/** A field's error in the visitor's language (form rules are written in English). */
+const FieldError = ({ id, error }: { id: string; error: string }) => {
+  const locale = useLocale();
+  return (
+    <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
+      {localizeError(error, locale)}
+    </p>
+  );
+};
 
 type FormInputProps = BaseProps & React.ComponentProps<typeof Input>;
 
@@ -21,11 +35,7 @@ export const FormInput = ({ id, label, error, hint, className, ...props }: FormI
     </Label>
     <Input id={id} name={props.name ?? id} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} {...props} />
     {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
-    {error && (
-      <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
-        {error}
-      </p>
-    )}
+    {error && <FieldError id={id} error={error} />}
   </div>
 );
 
@@ -38,11 +48,7 @@ export const FormTextarea = ({ id, label, error, hint, className, ...props }: Fo
     </Label>
     <Textarea id={id} name={id} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} {...props} />
     {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
-    {error && (
-      <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
-        {error}
-      </p>
-    )}
+    {error && <FieldError id={id} error={error} />}
   </div>
 );
 

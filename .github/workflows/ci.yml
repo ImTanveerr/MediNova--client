@@ -18,7 +18,7 @@ jobs:
       # Build-time placeholders; no request is made to them during the build.
       NEXT_PUBLIC_API_BASE_URL: http://localhost:5000/api/v1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
         with:
           version: 10

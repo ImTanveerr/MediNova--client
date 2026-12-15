@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation"
 import { useDeferredValue, useState } from "react"
 import { toast } from "sonner"
 import AddToCartButton from "./AddToCartButton"
+import { useSubmissionKey } from "@/hooks/useSubmissionKey"
 
 const NO_PRESCRIPTION = "none"
 const dr = (name?: string) => (!name ? "" : /^dr\.?\s/i.test(name) ? name : `Dr. ${name}`)
@@ -55,6 +56,8 @@ const OrderMedicine = () => {
   const needsPrescription = cart.filter((i) => i.requiresPrescription)
   const total = cartTotal(cart)
 
+  // Double-click protection: one order per submission, however often "Place order" is pressed.
+  const submission = useSubmissionKey()
   const order = useMutation({
     mutationFn: () =>
       placeMedicineOrderAction({
@@ -63,9 +66,10 @@ const OrderMedicine = () => {
         deliveryAddress: addressValue.trim(),
         phone: phoneValue.trim(),
         note: note.trim() || null,
-      }),
+      }, submission.key),
     onSuccess: (result) => {
       if (!result.success) return void toast.error(result.message)
+      submission.renew()
       clearCart()
       toast.success(t.placed)
       router.push("/dashboard/medicine-orders")

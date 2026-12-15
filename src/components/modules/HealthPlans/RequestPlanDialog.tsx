@@ -14,6 +14,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { fmt } from "@/i18n/define"
 import { useT } from "@/i18n/I18nProvider"
+import { useSubmissionKey } from "@/hooks/useSubmissionKey"
 
 /** Patient asks the clinic to arrange a plan; the clinic calls back to fix the date. */
 const RequestPlanDialog = ({ plan, defaultPhone, open, onOpenChange }: { plan: IHealthPlan; defaultPhone?: string | null; open: boolean; onOpenChange: (open: boolean) => void }) => {
@@ -26,6 +27,8 @@ const RequestPlanDialog = ({ plan, defaultPhone, open, onOpenChange }: { plan: I
   const [error, setError] = useState<string>()
   const [pending, setPending] = useState(false)
   const [sent, setSent] = useState(false)
+  // Double-click protection: one request per submission.
+  const submission = useSubmissionKey()
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -35,12 +38,13 @@ const RequestPlanDialog = ({ plan, defaultPhone, open, onOpenChange }: { plan: I
     }
     setError(undefined)
     setPending(true)
-    const result = await requestHealthPlanAction(plan.id, { phone: phone.trim(), preferredDate: preferredDate || null, note: note.trim() || null })
+    const result = await requestHealthPlanAction(plan.id, { phone: phone.trim(), preferredDate: preferredDate || null, note: note.trim() || null }, submission.key)
     setPending(false)
     if (!result.success) {
       toast.error(result.message)
       return
     }
+    submission.renew()
     setSent(true)
   }
 

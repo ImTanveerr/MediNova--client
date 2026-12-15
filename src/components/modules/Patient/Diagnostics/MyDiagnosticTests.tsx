@@ -21,6 +21,8 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
+import { useSubmissionKey } from "@/hooks/useSubmissionKey"
+import { keyFor } from "@/lib/http/idempotency"
 
 const dr = (name: string) => (/^dr\.?\s/i.test(name) ? name : `Dr. ${name}`)
 
@@ -212,10 +214,15 @@ const MyDiagnosticTests = ({ sessionId, cancelled }: { sessionId?: string; cance
     if (cancelled) toast.info(cancelledText)
   }, [cancelled, cancelledText])
 
-  const payMutation = useMutation({ mutationFn: payForTestsAction })
+  // Double-click protection: one key per payment attempt and prescription.
+  const submission = useSubmissionKey()
+  const payMutation = useMutation({
+    mutationFn: (prescriptionId: string) => payForTestsAction(prescriptionId, keyFor(submission.key, prescriptionId)),
+  })
   const pay = async (prescriptionId: string) => {
     setPayingFor(prescriptionId)
     const result = await payMutation.mutateAsync(prescriptionId)
+    submission.renew()
     if (!result.success || !result.data.paymentUrl) {
       setPayingFor(null)
       toast.error(result.success ? m.openFailed : result.message)

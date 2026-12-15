@@ -1,6 +1,7 @@
 "use client"
 
 import { LabResultsButton } from "@/components/shared/LabResults"
+import { useIsAdmin } from "@/providers/ViewerRoleProvider"
 import { LabReportLink, LabTestStatusBadge } from "@/components/shared/LabTestStatus"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -25,6 +26,8 @@ import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { fmt } from "@/i18n/define"
 import { useT } from "@/i18n/I18nProvider"
+import { useSubmissionKey } from "@/hooks/useSubmissionKey"
+import { keyFor } from "@/lib/http/idempotency"
 
 const dr = (name: string) => (/^dr\.?\s/i.test(name) ? name : `Dr. ${name}`)
 
@@ -153,6 +156,7 @@ const OrderDetailsDialog = ({ order, onOpenChange }: { order: IDiagnosticOrder |
   const queryClient = useQueryClient()
   const [busy, setBusy] = useState<string | null>(null)
   const [mode, setMode] = useState<"cash" | "refund" | null>(null)
+  const isAdmin = useIsAdmin()
   const [note, setNote] = useState("")
   const [reason, setReason] = useState("")
   const [prevId, setPrevId] = useState<string | null>(null)
@@ -167,6 +171,8 @@ const OrderDetailsDialog = ({ order, onOpenChange }: { order: IDiagnosticOrder |
     setReason("")
   }
 
+  // Double-click protection for "record cash": one key per attempt and order.
+  const cashSubmission = useSubmissionKey()
   const run = async (key: string, action: () => Promise<ActionResult>, success: string) => {
     setBusy(key)
     try {
@@ -250,7 +256,7 @@ const OrderDetailsDialog = ({ order, onOpenChange }: { order: IDiagnosticOrder |
                   {busy === "resend" ? <Loader2 className="size-4 animate-spin" /> : <Mail className="size-4" />} Email invoice
                 </Button>
               )}
-              {order.status === "PAID" && (
+              {order.status === "PAID" && isAdmin && (
                 <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setMode("refund")} disabled={!!busy}>
                   <RotateCcw className="size-4" /> Refund
                 </Button>
@@ -263,7 +269,15 @@ const OrderDetailsDialog = ({ order, onOpenChange }: { order: IDiagnosticOrder |
               className="space-y-2"
               onSubmit={(e) => {
                 e.preventDefault()
-                void run("cash", () => recordTestCashPaymentAction(order.prescriptionId, note.trim() || undefined), tx.cashRecorded)
+                void run(
+                  "cash",
+                  async () => {
+                    const result = await recordTestCashPaymentAction(order.prescriptionId, note.trim() || undefined, keyFor(cashSubmission.key, order.prescriptionId))
+                    if (result.success) cashSubmission.renew()
+                    return result
+                  },
+                  tx.cashRecorded,
+                )
               }}
             >
               <Label htmlFor="cash-note">{tx.noteOptional}</Label>

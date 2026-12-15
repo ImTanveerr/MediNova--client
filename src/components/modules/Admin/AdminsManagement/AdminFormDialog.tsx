@@ -1,5 +1,7 @@
 "use client"
 import { useT } from "@/i18n/I18nProvider"
+import { type StaffRole } from "@/lib/auth/authUtils"
+import { createAdminFormSchema as createSchema, editAdminFormSchema as editSchema } from "@/validations/admin.validation"
 
 import { FormInput, zodFieldErrors } from "@/components/shared/form/FormInput"
 import { Button } from "@/components/ui/button"
@@ -19,26 +21,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Loader2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
-import { z } from "zod"
-
-// Mirrors the backend's createAdminZodSchema / updateAdminZodSchema.
-const contactSchema = z
-  .string()
-  .trim()
-  .refine((value) => value === "" || (value.length >= 11 && value.length <= 14), "Contact number must be 11-14 characters")
-
-const createSchema = z.object({
-  name: z.string().trim().min(5, "Name must be at least 5 characters").max(30, "Name must be at most 30 characters"),
-  email: z.email("Enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters").max(20, "Password must be at most 20 characters"),
-  contactNumber: contactSchema,
-  role: z.enum(["ADMIN", "SUPER_ADMIN"]),
-})
-
-const editSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(30, "Name must be at most 30 characters"),
-  contactNumber: contactSchema,
-})
 
 interface AdminFormDialogProps {
   open: boolean
@@ -49,10 +31,16 @@ interface AdminFormDialogProps {
   canCreateSuperAdmin?: boolean
 }
 
-const emptyValues = { name: "", email: "", password: "", contactNumber: "", role: "ADMIN" as "ADMIN" | "SUPER_ADMIN" }
+type AccountRole = "ADMIN" | "SUPER_ADMIN" | StaffRole
+
+/** Roles an admin can give a new account; only a super admin may create another super admin. */
+const STAFF_OPTIONS: StaffRole[] = ["RECEPTIONIST", "NURSE", "LAB_TECHNICIAN", "PHARMACIST"]
+
+const emptyValues = { name: "", email: "", password: "", contactNumber: "", role: "ADMIN" as AccountRole }
 
 const AdminFormDialog = ({ open, onOpenChange, admin, canCreateSuperAdmin = false }: AdminFormDialogProps) => {
   const tx = useT().mgmt.adminForm
+  const roleNames = useT().hospital.roles
   const isEdit = !!admin
   const queryClient = useQueryClient()
   const [values, setValues] = useState(emptyValues)
@@ -150,7 +138,7 @@ const AdminFormDialog = ({ open, onOpenChange, admin, canCreateSuperAdmin = fals
                 value={values.password}
                 onChange={set("password")}
                 error={errors.password}
-                hint={tx.t620Characters}
+                hint={tx.passwordHint}
                 autoComplete="new-password"
               />
             </>
@@ -165,20 +153,21 @@ const AdminFormDialog = ({ open, onOpenChange, admin, canCreateSuperAdmin = fals
             placeholder={tx.t01xxxxxxxxx}
           />
 
-          {/* Only a super admin may create another super admin (the API enforces this too). */}
-          {!isEdit && canCreateSuperAdmin && (
+          {/* Admins create admins and hospital staff; only a super admin may create another super admin (the API enforces this too). */}
+          {!isEdit && (
             <div className="space-y-1.5">
               <Label htmlFor="admin-role">{tx.role}</Label>
               <Select
                 value={values.role}
-                onValueChange={(role) => setValues((prev) => ({ ...prev, role: role as "ADMIN" | "SUPER_ADMIN" }))}
+                onValueChange={(role) => setValues((prev) => ({ ...prev, role: role as AccountRole }))}
               >
                 <SelectTrigger id="admin-role" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ADMIN">{tx.admin}</SelectItem>
-                  <SelectItem value="SUPER_ADMIN">{tx.superAdmin}</SelectItem>
+                  {canCreateSuperAdmin && <SelectItem value="SUPER_ADMIN">{tx.superAdmin}</SelectItem>}
+                  {STAFF_OPTIONS.map((role) => <SelectItem key={role} value={role}>{roleNames[role]}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

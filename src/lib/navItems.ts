@@ -1,5 +1,5 @@
 import { NavSection } from "@/types/dashboard.types";
-import { getDefaultDashboardRoute, UserRole } from "./auth/authUtils";
+import { getDefaultDashboardRoute, isStaffRole, StaffRole, UserRole } from "./auth/authUtils";
 
 
 export const getCommonNavItems = (role : UserRole) : NavSection[] => {
@@ -69,6 +69,16 @@ export const doctorNavItems : NavSection[] = [
                 href: "/doctor/dashboard/my-reviews",
                 icon: "Star",
             },
+            {
+                title: "My Inpatients",
+                href: "/doctor/dashboard/inpatients",
+                icon: "BedDouble",
+            },
+            {
+                title: "Leave & Days Off",
+                href: "/doctor/dashboard/leave",
+                icon: "CalendarOff",
+            },
         ]
     }
 ]
@@ -113,6 +123,16 @@ export const adminNavItems: NavSection[] = [
                 icon: "Calendar",
             },
             {
+                title: "Waitlist",
+                href: "/admin/dashboard/waitlist",
+                icon: "ListOrdered",
+            },
+            {
+                title: "Doctor Leave",
+                href: "/admin/dashboard/doctor-leave",
+                icon: "CalendarOff",
+            },
+            {
                 title: "Office Hours",
                 href: "/admin/dashboard/schedules-management",
                 icon: "Clock",
@@ -155,6 +175,21 @@ export const adminNavItems: NavSection[] = [
         ],
     },
     {
+        title: "Wards",
+        items: [
+            {
+                title: "Bed Board",
+                href: "/admin/dashboard/bed-board",
+                icon: "BedDouble",
+            },
+            {
+                title: "Admissions",
+                href: "/admin/dashboard/admissions",
+                icon: "ClipboardList",
+            },
+        ],
+    },
+    {
         title: "Services",
         items: [
             {
@@ -186,6 +221,20 @@ export const adminNavItems: NavSection[] = [
     },
 ];
 
+/** Only the super admin sees these. */
+export const superAdminNavItems: NavSection[] = [
+    {
+        title: "Security",
+        items: [
+            {
+                title: "Audit Log",
+                href: "/admin/dashboard/audit-log",
+                icon: "ScrollText",
+            },
+        ],
+    },
+];
+
 export const patientNavItems: NavSection[] = [
     {
         title: "Appointments",
@@ -199,6 +248,11 @@ export const patientNavItems: NavSection[] = [
                 title: "Book Appointment",
                 href: "/dashboard/book-appointments",
                 icon: "ClipboardList",
+            },
+            {
+                title: "Waitlist",
+                href: "/dashboard/waitlist",
+                icon: "ListOrdered",
             },
             {
                 title: "Family Members",
@@ -224,6 +278,11 @@ export const patientNavItems: NavSection[] = [
                 title: "Health Records",
                 href: "/dashboard/health-records",
                 icon: "Activity",
+            },
+            {
+                title: "Hospital Stays",
+                href: "/dashboard/my-admissions",
+                icon: "BedDouble",
             },
             {
                 title: "My Reviews",
@@ -254,11 +313,61 @@ export const patientNavItems: NavSection[] = [
     },
 ];
 
+/** Each staff role's sidebar: only the pages that role can open (see STAFF_PAGES). */
+export const staffNavItems: Record<StaffRole, NavSection[]> = {
+    RECEPTIONIST: [
+        {
+            title: "Front Desk",
+            items: [
+                { title: "Appointments", href: "/admin/dashboard/appointments-management", icon: "Calendar" },
+                { title: "Waitlist", href: "/admin/dashboard/waitlist", icon: "ListOrdered" },
+                { title: "Payments", href: "/admin/dashboard/payments-management", icon: "CreditCard" },
+                { title: "Patients", href: "/admin/dashboard/patients-management", icon: "Users" },
+                { title: "Doctor Leave", href: "/admin/dashboard/doctor-leave", icon: "CalendarOff" },
+            ],
+        },
+        {
+            title: "Wards",
+            items: [
+                { title: "Bed Board", href: "/admin/dashboard/bed-board", icon: "BedDouble" },
+                { title: "Admissions", href: "/admin/dashboard/admissions", icon: "ClipboardList" },
+            ],
+        },
+    ],
+    NURSE: [
+        {
+            title: "Wards",
+            items: [
+                { title: "Bed Board", href: "/admin/dashboard/bed-board", icon: "BedDouble" },
+                { title: "Admissions", href: "/admin/dashboard/admissions", icon: "ClipboardList" },
+                { title: "Patients", href: "/admin/dashboard/patients-management", icon: "Users" },
+            ],
+        },
+    ],
+    LAB_TECHNICIAN: [
+        {
+            title: "Lab",
+            items: [{ title: "Diagnostic Tests", href: "/admin/dashboard/diagnostics-management", icon: "FlaskConical" }],
+        },
+    ],
+    PHARMACIST: [
+        {
+            title: "Pharmacy",
+            items: [
+                { title: "Medicine Orders", href: "/admin/dashboard/medicine-orders", icon: "Package" },
+                { title: "Medicines", href: "/admin/dashboard/medicines", icon: "Pill" },
+            ],
+        },
+    ],
+};
+
 export const getNavItemsByRole = (role : UserRole) : NavSection[] => {
     const commonNavItems = getCommonNavItems(role);
 
     switch (role) {
         case "SUPER_ADMIN":
+            return [...commonNavItems, ...adminNavItems, ...superAdminNavItems];
+
         case "ADMIN":
             return [...commonNavItems, ...adminNavItems];
 
@@ -267,6 +376,9 @@ export const getNavItemsByRole = (role : UserRole) : NavSection[] => {
 
         case "PATIENT":
             return [...commonNavItems, ...patientNavItems]
+
+        default:
+            return isStaffRole(role) ? [...commonNavItems, ...staffNavItems[role]] : commonNavItems
     }
 
 

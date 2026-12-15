@@ -1,5 +1,6 @@
 "use client"
 import { useT } from "@/i18n/I18nProvider"
+import { useIsAdmin } from "@/providers/ViewerRoleProvider"
 
 import { AppointmentStatusBadge, PaymentStatusBadge } from "@/components/shared/cell/AppointmentStatusBadge"
 import DateCell from "@/components/shared/cell/DateCell"
@@ -127,6 +128,8 @@ const PaymentsTable = ({ initialQueryString }: { initialQueryString: string }) =
   const filterConfigs = useMemo(() => buildFilterConfigs(tx), [tx])
   const searchParams = useSearchParams()
   const [refundTarget, setRefundTarget] = useState<IAdminPayment | null>(null)
+  // The front desk takes cash; refunds stay with admins.
+  const isAdmin = useIsAdmin()
   const [cashTarget, setCashTarget] = useState<IAdminPayment | null>(null)
 
   const { viewingItem, isViewDialogOpen, onViewOpenChange, tableActions } = useRowActionModalState<IAdminPayment>({
@@ -258,7 +261,7 @@ const PaymentsTable = ({ initialQueryString }: { initialQueryString: string }) =
         enableSorting: false,
         cell: ({ row }) => {
           const payment = row.original
-          if (needsRefund(payment)) {
+          if (needsRefund(payment) && isAdmin) {
             return (
               <Button size="sm" variant="destructive" onClick={() => setRefundTarget(payment)}>
                 <Undo2 className="size-4" /> Refund
@@ -276,7 +279,7 @@ const PaymentsTable = ({ initialQueryString }: { initialQueryString: string }) =
         },
       },
     ],
-    [tx],
+    [tx, isAdmin],
   )
 
   return (

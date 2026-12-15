@@ -1,5 +1,6 @@
 "use client"
 import { fmt } from "@/i18n/define"
+import { useIsAdmin } from "@/providers/ViewerRoleProvider"
 import { useT } from "@/i18n/I18nProvider"
 
 import ConfirmActionDialog from "@/components/shared/ConfirmActionDialog"
@@ -381,14 +382,17 @@ const OrdersView = () => {
 
 const DiagnosticsManagement = () => {
   const tx = useT().mgmt.diagnostics
-  const [view, setView] = useState<View>("catalog")
+  const isAdmin = useIsAdmin()
+  const [chosen, setView] = useState<View>("catalog")
+  // Lab and front-desk staff work on orders only; the catalog is for admins.
+  const view: View = isAdmin ? chosen : "orders"
   return (
     <div>
       <PageHeader
         title={tx.diagnosticTests}
         description={tx.testsClinicOffersTheir}
       />
-      <div className="mb-5">
+      <div className={isAdmin ? "mb-5" : "hidden"}>
         <Segmented
           label={tx.section}
           value={view}

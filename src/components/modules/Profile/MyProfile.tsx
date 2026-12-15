@@ -1,5 +1,6 @@
 "use client"
 
+import { isStaffRole, type StaffRole } from "@/lib/auth/authUtils"
 import { fmt } from "@/i18n/define"
 import { useT } from "@/i18n/I18nProvider"
 import { QueryError } from "@/components/shared/QueryStatus"
@@ -54,6 +55,9 @@ const MyProfile = () => {
   const name = profile?.name ?? me.name
   const photo = profile?.profilePhoto ?? me.image ?? undefined
   const isAdmin = me.role === "ADMIN" || me.role === "SUPER_ADMIN"
+  const isStaff = isStaffRole(me.role)
+  // Admins and hospital staff share the admin profile: no address, and an access card.
+  const hasAdminProfile = isAdmin || isStaff
   const isDoctor = me.role === "DOCTOR"
   const isPatient = me.role === "PATIENT"
 
@@ -136,7 +140,7 @@ const MyProfile = () => {
             {editing ? (
               <ProfileDetailsForm
                 initial={{ name, contactNumber: profile?.contactNumber, address: profile?.address }}
-                showAddress={!isAdmin}
+                showAddress={!hasAdminProfile}
                 onDone={() => setEditing(false)}
                 gender={
                   isPatient
@@ -151,8 +155,8 @@ const MyProfile = () => {
                     { label: p.details.fullName, value: name },
                     ...(isPatient ? [{ label: p.details.gender, value: (p.gender as Record<string, string>)[me.patient?.patientHealthData?.gender ?? ""] }] : []),
                     { label: p.details.contact, value: profile?.contactNumber },
-                    { label: p.details.email, value: me.email, wide: isAdmin },
-                    ...(!isAdmin ? [{ label: p.details.address, value: profile?.address, wide: isPatient }] : []),
+                    { label: p.details.email, value: me.email, wide: hasAdminProfile },
+                    ...(!hasAdminProfile ? [{ label: p.details.address, value: profile?.address, wide: isPatient }] : []),
                   ]}
                 />
               </CardContent>
@@ -161,7 +165,7 @@ const MyProfile = () => {
 
           {isPatient && <HealthSummaryCard me={me} />}
           {isDoctor && <ProfessionalCard me={me} />}
-          {isAdmin && <AdminAccessCard role={me.role as "SUPER_ADMIN" | "ADMIN"} />}
+          {hasAdminProfile && <AdminAccessCard role={me.role as "SUPER_ADMIN" | "ADMIN" | StaffRole} />}
         </div>
 
         <div className="grid min-w-0 content-start gap-6 md:grid-cols-2 lg:grid-cols-1">

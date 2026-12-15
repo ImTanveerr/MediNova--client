@@ -3,7 +3,7 @@ import { defineMessages } from "../define"
 /** My profile, health records, edit profile, change password (all roles). */
 export const profile = defineMessages(
   {
-    role: { SUPER_ADMIN: "Super admin", ADMIN: "Admin", DOCTOR: "Doctor", PATIENT: "Patient" },
+    role: { SUPER_ADMIN: "Super admin", ADMIN: "Admin", DOCTOR: "Doctor", PATIENT: "Patient", RECEPTIONIST: "Receptionist", NURSE: "Nurse", LAB_TECHNICIAN: "Lab technician", PHARMACIST: "Pharmacist" },
     accountStatus: { ACTIVE: "active", BLOCKED: "blocked", DELETED: "deleted" },
     gender: { MALE: "Male", FEMALE: "Female", OTHER: "Other" },
     notSet: "Not set",
@@ -91,6 +91,11 @@ export const profile = defineMessages(
       superCannot: ["Change your own role or status"],
       adminCan: ["Manage doctors, patients and specialties", "Set office hours and moderate all appointments", "Block or unblock doctors and patients"],
       adminCannot: ["Edit or remove other admins", "Change anyone's role"],
+      receptionistCan: ["Book, move and cancel appointments at the front desk", "Take cash payments and print invoices", "Manage the waitlist, doctor leave and admissions"],
+      nurseCan: ["See the bed board and admit, move or discharge patients", "Look up patient details for the ward"],
+      labCan: ["Collect samples and record lab results", "Upload lab reports and take cash for tests"],
+      pharmacistCan: ["Prepare, dispatch and deliver medicine orders", "Keep the medicine list and prices up to date"],
+      staffCannot: ["Give refunds or delete records", "Manage doctors, admins or hospital settings"],
     },
     shortcuts: { title: "Shortcuts", appointments: "Appointments", doctors: "Doctors", officeHours: "Office hours", admins: "Admins" },
     form: {
@@ -192,7 +197,7 @@ export const profile = defineMessages(
     },
   },
   {
-    role: { SUPER_ADMIN: "সুপার অ্যাডমিন", ADMIN: "অ্যাডমিন", DOCTOR: "ডাক্তার", PATIENT: "রোগী" },
+    role: { SUPER_ADMIN: "সুপার অ্যাডমিন", ADMIN: "অ্যাডমিন", DOCTOR: "ডাক্তার", PATIENT: "রোগী", RECEPTIONIST: "রিসেপশনিস্ট", NURSE: "নার্স", LAB_TECHNICIAN: "ল্যাব টেকনিশিয়ান", PHARMACIST: "ফার্মাসিস্ট" },
     accountStatus: { ACTIVE: "সক্রিয়", BLOCKED: "ব্লক করা", DELETED: "মুছে ফেলা" },
     gender: { MALE: "পুরুষ", FEMALE: "নারী", OTHER: "অন্যান্য" },
     notSet: "দেওয়া হয়নি",
@@ -280,6 +285,11 @@ export const profile = defineMessages(
       superCannot: ["নিজের ভূমিকা বা অবস্থা বদলানো"],
       adminCan: ["ডাক্তার, রোগী ও বিশেষত্ব পরিচালনা", "চেম্বারের সময় ঠিক করা ও সব অ্যাপয়েন্টমেন্ট তদারকি", "ডাক্তার ও রোগী ব্লক বা আনব্লক করা"],
       adminCannot: ["অন্য অ্যাডমিন সম্পাদনা বা অপসারণ", "কারও ভূমিকা বদলানো"],
+      receptionistCan: ["ফ্রন্ট ডেস্কে অ্যাপয়েন্টমেন্ট বুক, সরানো ও বাতিল করা", "নগদ পেমেন্ট নেওয়া ও ইনভয়েস প্রিন্ট করা", "অপেক্ষমাণ তালিকা, ডাক্তারের ছুটি ও ভর্তি পরিচালনা"],
+      nurseCan: ["বেড বোর্ড দেখা এবং রোগী ভর্তি, স্থানান্তর বা ছুটি দেওয়া", "ওয়ার্ডের জন্য রোগীর তথ্য দেখা"],
+      labCan: ["নমুনা সংগ্রহ ও ল্যাবের ফলাফল লেখা", "ল্যাব রিপোর্ট আপলোড ও পরীক্ষার নগদ টাকা নেওয়া"],
+      pharmacistCan: ["ওষুধের অর্ডার প্রস্তুত, পাঠানো ও পৌঁছে দেওয়া", "ওষুধের তালিকা ও দাম হালনাগাদ রাখা"],
+      staffCannot: ["রিফান্ড দেওয়া বা রেকর্ড মুছে ফেলা", "ডাক্তার, অ্যাডমিন বা হাসপাতালের সেটিংস পরিচালনা"],
     },
     shortcuts: { title: "শর্টকাট", appointments: "অ্যাপয়েন্টমেন্ট", doctors: "ডাক্তার", officeHours: "চেম্বারের সময়", admins: "অ্যাডমিন" },
     form: {

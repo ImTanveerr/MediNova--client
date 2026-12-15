@@ -1,4 +1,5 @@
 import { Gender, type ICreateDoctorPayload, type IUpdateDoctorPayload } from "@/types/doctor.types"
+import { strongPasswordSchema } from "./auth.validation";
 import { z } from "zod"
 
 const emptyStringToUndefined = (value: unknown) => {
@@ -10,10 +11,7 @@ const emptyStringToUndefined = (value: unknown) => {
 }
 
 export const createDoctorFormZodSchema = z.object({
-  password: z
-    .string()
-    .min(6, "Password must be at least 6 characters")
-    .max(20, "Password must be at most 20 characters"),
+  password: strongPasswordSchema,
   name: z
     .string()
     .trim()
@@ -74,10 +72,7 @@ export const createDoctorFormZodSchema = z.object({
 })
 
 export const createDoctorServerZodSchema = z.object({
-  password: z
-    .string()
-    .min(6, "Password must be at least 6 characters")
-    .max(20, "Password must be at most 20 characters"),
+  password: strongPasswordSchema,
   doctor: z.object({
     name: z
       .string()

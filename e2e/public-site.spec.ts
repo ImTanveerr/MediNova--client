@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { expectAccessible } from "./accessibility"
 
 const PUBLIC_PAGES = ["/", "/consultation", "/diagnostics", "/health-plans", "/medicine", "/ngos", "/login", "/register"]
 
@@ -13,6 +14,11 @@ test.describe("public pages", () => {
       expect(errors).toEqual([])
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       expect(overflow).toBeLessThanOrEqual(0)
+    })
+
+    test(`${path} passes the accessibility check`, async ({ page }) => {
+      await page.goto(path)
+      await expectAccessible(page, path)
     })
   }
 })

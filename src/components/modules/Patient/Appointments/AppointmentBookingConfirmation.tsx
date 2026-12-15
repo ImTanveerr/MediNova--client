@@ -27,6 +27,7 @@ import { toast } from "sonner"
 import WhoIsVisitFor from "../Family/WhoIsVisitFor"
 import { fmt } from "@/i18n/define"
 import { useT } from "@/i18n/I18nProvider"
+import { useSubmissionKey } from "@/hooks/useSubmissionKey"
 
 interface AppointmentBookingConfirmationProps {
   doctorId: string
@@ -68,12 +69,14 @@ const AppointmentBookingConfirmation = ({
   // null = the account holder; otherwise a family member's id.
   const [familyMemberId, setFamilyMemberId] = useState<string | null>(null)
 
+  // Double-click protection: one key per booking attempt (see useSubmissionKey).
+  const submission = useSubmissionKey()
   const payNowMutation = useMutation({
-    mutationFn: bookAppointmentAction,
+    mutationFn: (payload: Parameters<typeof bookAppointmentAction>[0]) => bookAppointmentAction(payload, submission.key),
   })
 
   const payLaterMutation = useMutation({
-    mutationFn: bookAppointmentWithPayLaterAction,
+    mutationFn: (payload: Parameters<typeof bookAppointmentWithPayLaterAction>[0]) => bookAppointmentWithPayLaterAction(payload, submission.key),
   })
 
   const handlePayNow = async () => {
@@ -89,6 +92,7 @@ const AppointmentBookingConfirmation = ({
       return
     }
 
+    submission.renew()
     window.location.assign(result.data.paymentUrl)
   }
 
@@ -100,6 +104,7 @@ const AppointmentBookingConfirmation = ({
       return
     }
 
+    submission.renew()
     router.push("/dashboard/my-appointments?status=pay_later_booked")
     router.refresh()
   }

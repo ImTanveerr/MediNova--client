@@ -19,7 +19,7 @@ const DashboardPage = async ({
   role,
   Content,
 }: {
-  role: "admin" | "doctor" | "patient"
+  role: "admin" | "doctor" | "patient" | "staff"
   Content: React.ComponentType<DashboardProps>
 }) => {
   const queryClient = new QueryClient()
